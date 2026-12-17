@@ -30,8 +30,8 @@ func AiProfileDraftDataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"cost_micros": schema.Int64Attribute{
 				Computed:            true,
-				Description:         "What it cost, fee included, in micro-dollars.",
-				MarkdownDescription: "What it cost, fee included, in micro-dollars.",
+				Description:         "What it cost, fee included, in micro-euros.",
+				MarkdownDescription: "What it cost, fee included, in micro-euros.",
 			},
 			"created_at": schema.StringAttribute{
 				Computed:            true,

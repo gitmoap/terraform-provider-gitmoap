@@ -33,13 +33,13 @@ func GroupWebhookResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -145,8 +145,8 @@ func GroupWebhookResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Webhook ID",
 			},
 		},
-		Description:         "Registers an HTTPS endpoint that receives a signed JSON POST for each event type you subscribe to: push, merge_request, issue or access. A group webhook also receives the events of every subgroup and repository beneath the group. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the X-Gitmoap-Signature-256 header; the secret is never shown again. A group holds a limited number of webhooks of its own, set by its plan. Maintainers and above. The token needs webhook:manage and webhook:read.",
-		MarkdownDescription: "Registers an HTTPS endpoint that receives a signed JSON `POST` for each event type you subscribe to: `push`, `merge_request`, `issue` or `access`. A group webhook also receives the events of every subgroup and repository beneath the group. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the `X-Gitmoap-Signature-256` header; the secret is never shown again. A group holds a limited number of webhooks of its own, set by its plan. Maintainers and above.\n\nThe token needs `webhook:manage` and `webhook:read`.",
+		Description:         "Registers an HTTPS endpoint that receives a signed JSON POST for each event type you subscribe to: push, tag_push, merge_request, issue, access, fork or findings; subscribing to findings needs read access to the group's findings. A group webhook also receives the events of every subgroup and repository beneath the group. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the X-Gitmoap-Signature-256 header; the secret is never shown again. A group holds a limited number of webhooks of its own, set by its plan. Maintainers and above. The token needs webhook:manage and webhook:read.",
+		MarkdownDescription: "Registers an HTTPS endpoint that receives a signed JSON `POST` for each event type you subscribe to: `push`, `tag_push`, `merge_request`, `issue`, `access`, `fork` or `findings`; subscribing to `findings` needs read access to the group's findings. A group webhook also receives the events of every subgroup and repository beneath the group. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the `X-Gitmoap-Signature-256` header; the secret is never shown again. A group holds a limited number of webhooks of its own, set by its plan. Maintainers and above.\n\nThe token needs `webhook:manage` and `webhook:read`.",
 	}
 }
 

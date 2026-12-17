@@ -4,7 +4,10 @@ package datasource_group_by_path
 
 import (
 	"context"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 )
@@ -23,7 +26,9 @@ func GroupByPathDataSourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 			"created_by": schema.StringAttribute{
-				Computed: true,
+				Computed:            true,
+				Description:         "Who created the group: the ID of a person or, for a group inside an organization, of a service account.",
+				MarkdownDescription: "Who created the group: the ID of a person or, for a group inside an organization, of a service account.",
 			},
 			"description": schema.StringAttribute{
 				Computed: true,
@@ -35,6 +40,9 @@ func GroupByPathDataSourceSchema(ctx context.Context) schema.Schema {
 				Required:            true,
 				Description:         "Full hierarchical path (e.g. acme/platform)",
 				MarkdownDescription: "Full hierarchical path (e.g. acme/platform)",
+				Validators: []validator.String{
+					stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,98}[a-z0-9])?(/[a-z0-9]([a-z0-9-]{0,98}[a-z0-9])?)*$"), ""),
+				},
 			},
 			"group_id": schema.StringAttribute{
 				Computed: true,

@@ -50,6 +50,11 @@ Read-Only:
 - `access_token_id` (String)
 - `created_at` (String)
 - `expires_at` (String)
+- `exposed_at` (String) When a scan last found this token, still valid, in the files of a private or internal
+repository, where anyone who can read that repository can use it. Revoke the token and use a
+new one. Absent when it was never found. A token found in a public repository is revoked at
+once and leaves this list.
+- `exposed_in_repository_id` (String)
 - `last_used_at` (String)
 - `name` (String)
 - `oauth` (Attributes) The connected app behind a token. (see [below for nested schema](#nestedatt--items--oauth))

@@ -3,12 +3,12 @@
 page_title: "gitmoap_templates Data Source - gitmoap"
 subcategory: ""
 description: |-
-  List file templates. The templates a new file can start from — licences, .gitignore files, and a repository's paperwork: a changelog, a contributing guide, a code of conduct, a security policy and a service catalog. Without kind, every template; leave kinds out with kind_not.
+  List file templates. The templates a new file can start from — licences, .gitignore files, a repository's paperwork (a changelog, a contributing guide, a code of conduct, a security policy and a service catalog) and first pipelines, each of which says what it builds and where it makes the code live. Without kind, every template; leave kinds out with kind_not.
 ---
 
 # gitmoap_templates (Data Source)
 
-List file templates. The templates a new file can start from — licences, `.gitignore` files, and a repository's paperwork: a changelog, a contributing guide, a code of conduct, a security policy and a service catalog. Without `kind`, every template; leave kinds out with `kind_not`.
+List file templates. The templates a new file can start from — licences, `.gitignore` files, a repository's paperwork (a changelog, a contributing guide, a code of conduct, a security policy and a service catalog) and first pipelines, each of which says what it builds and where it makes the code live. Without `kind`, every template; leave kinds out with `kind_not`.
 
 ## Example Usage
 
@@ -22,7 +22,7 @@ data "gitmoap_templates" "example" {
 
 ### Optional
 
-- `kind` (List of String) Template kinds — license, gitignore, changelog, contributing, code_of_conduct, security or catalog; repeat it, or separate with commas, for any of them
+- `kind` (List of String) Template kinds — license, gitignore, changelog, contributing, code_of_conduct, security, catalog or pipeline; repeat it, or separate with commas, for any of them
 - `kind_not` (List of String) Template kinds to leave out. Repeat it, or separate values with commas, for several, up to 20
 
 ### Read-Only
@@ -34,11 +34,15 @@ data "gitmoap_templates" "example" {
 
 Read-Only:
 
-- `default_path` (String) Where the file usually goes: `LICENSE`, `.gitignore`, `.gitmoap/catalog.yaml`.
-- `fields` (Attributes List) The values the content asks for, in the order it first asks. (see [below for nested schema](#nestedatt--items--fields))
+- `default_path` (String) Where the file usually goes: `LICENSE`, `.gitignore`, `.gitmoap/catalog.yaml`, and for a
+pipeline `.gitmoap/pipelines/{{pipeline}}/{{pipeline}}.hcl`, whose field names the folder.
+- `fields` (Attributes List) The values the default path and the content ask for, in the order they first ask. (see [below for nested schema](#nestedatt--items--fields))
 - `key` (String) Unique within its kind: `mit`, `rust`, `default`.
 - `kind` (String) What a template is for.
 - `name` (String)
+- `recipe` (Attributes) What a pipeline template builds, for which kinds of project, where it makes the code live, and
+the capabilities its steps use — so a client can tell which recipes suit a repository, and
+which an organization can run, before it offers one. (see [below for nested schema](#nestedatt--items--recipe))
 - `spdx_id` (String) A licence's SPDX identifier.
 - `summary` (String)
 
@@ -49,3 +53,17 @@ Read-Only:
 
 - `label` (String) What to call it next to the input that fills it in.
 - `name` (String) The placeholder's name — `year` stands for `{{year}}`.
+
+
+<a id="nestedatt--items--recipe"></a>
+### Nested Schema for `items.recipe`
+
+Read-Only:
+
+- `capabilities` (List of String) The capabilities its steps use, in the order the file first names them. An organization
+runs the pipeline only with every one of them installed.
+- `destination` (String) Where a repository's line ends: what its last step puts live, and what the person can open
+once it has.
+- `kinds` (List of String) The kinds of project it suits; every kind, `unknown` included, for a pipeline that only
+lints, tests and builds.
+- `toolchain` (String) The toolchain a project is built and tested with.

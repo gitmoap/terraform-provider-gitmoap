@@ -30,6 +30,14 @@ func ServiceAccountTokensDataSourceSchema(ctx context.Context) schema.Schema {
 						"expires_at": schema.StringAttribute{
 							Computed: true,
 						},
+						"exposed_at": schema.StringAttribute{
+							Computed:            true,
+							Description:         "When a scan last found this token, still valid, in the files of a private or internal\nrepository, where anyone who can read that repository can use it. Revoke the token and use a\nnew one. Absent when it was never found. A token found in a public repository is revoked at\nonce and leaves this list.",
+							MarkdownDescription: "When a scan last found this token, still valid, in the files of a private or internal\nrepository, where anyone who can read that repository can use it. Revoke the token and use a\nnew one. Absent when it was never found. A token found in a public repository is revoked at\nonce and leaves this list.",
+						},
+						"exposed_in_repository_id": schema.StringAttribute{
+							Computed: true,
+						},
 						"last_used_at": schema.StringAttribute{
 							Computed: true,
 						},
@@ -176,6 +184,42 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`expires_at expected to be basetypes.StringValue, was: %T`, expiresAtAttribute))
 	}
 
+	exposedAtAttribute, ok := attributes["exposed_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`exposed_at is missing from object`)
+
+		return nil, diags
+	}
+
+	exposedAtVal, ok := exposedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`exposed_at expected to be basetypes.StringValue, was: %T`, exposedAtAttribute))
+	}
+
+	exposedInRepositoryIdAttribute, ok := attributes["exposed_in_repository_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`exposed_in_repository_id is missing from object`)
+
+		return nil, diags
+	}
+
+	exposedInRepositoryIdVal, ok := exposedInRepositoryIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`exposed_in_repository_id expected to be basetypes.StringValue, was: %T`, exposedInRepositoryIdAttribute))
+	}
+
 	lastUsedAtAttribute, ok := attributes["last_used_at"]
 
 	if !ok {
@@ -325,18 +369,20 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 	}
 
 	return ItemsValue{
-		AccessTokenId:     accessTokenIdVal,
-		CreatedAt:         createdAtVal,
-		ExpiresAt:         expiresAtVal,
-		LastUsedAt:        lastUsedAtVal,
-		Name:              nameVal,
-		Oauth:             oauthVal,
-		PrincipalId:       principalIdVal,
-		PrincipalKind:     principalKindVal,
-		ResourceScopeId:   resourceScopeIdVal,
-		ResourceScopeType: resourceScopeTypeVal,
-		Scopes:            scopesVal,
-		state:             attr.ValueStateKnown,
+		AccessTokenId:         accessTokenIdVal,
+		CreatedAt:             createdAtVal,
+		ExpiresAt:             expiresAtVal,
+		ExposedAt:             exposedAtVal,
+		ExposedInRepositoryId: exposedInRepositoryIdVal,
+		LastUsedAt:            lastUsedAtVal,
+		Name:                  nameVal,
+		Oauth:                 oauthVal,
+		PrincipalId:           principalIdVal,
+		PrincipalKind:         principalKindVal,
+		ResourceScopeId:       resourceScopeIdVal,
+		ResourceScopeType:     resourceScopeTypeVal,
+		Scopes:                scopesVal,
+		state:                 attr.ValueStateKnown,
 	}, diags
 }
 
@@ -457,6 +503,42 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`expires_at expected to be basetypes.StringValue, was: %T`, expiresAtAttribute))
 	}
 
+	exposedAtAttribute, ok := attributes["exposed_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`exposed_at is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	exposedAtVal, ok := exposedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`exposed_at expected to be basetypes.StringValue, was: %T`, exposedAtAttribute))
+	}
+
+	exposedInRepositoryIdAttribute, ok := attributes["exposed_in_repository_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`exposed_in_repository_id is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	exposedInRepositoryIdVal, ok := exposedInRepositoryIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`exposed_in_repository_id expected to be basetypes.StringValue, was: %T`, exposedInRepositoryIdAttribute))
+	}
+
 	lastUsedAtAttribute, ok := attributes["last_used_at"]
 
 	if !ok {
@@ -606,18 +688,20 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 	}
 
 	return ItemsValue{
-		AccessTokenId:     accessTokenIdVal,
-		CreatedAt:         createdAtVal,
-		ExpiresAt:         expiresAtVal,
-		LastUsedAt:        lastUsedAtVal,
-		Name:              nameVal,
-		Oauth:             oauthVal,
-		PrincipalId:       principalIdVal,
-		PrincipalKind:     principalKindVal,
-		ResourceScopeId:   resourceScopeIdVal,
-		ResourceScopeType: resourceScopeTypeVal,
-		Scopes:            scopesVal,
-		state:             attr.ValueStateKnown,
+		AccessTokenId:         accessTokenIdVal,
+		CreatedAt:             createdAtVal,
+		ExpiresAt:             expiresAtVal,
+		ExposedAt:             exposedAtVal,
+		ExposedInRepositoryId: exposedInRepositoryIdVal,
+		LastUsedAt:            lastUsedAtVal,
+		Name:                  nameVal,
+		Oauth:                 oauthVal,
+		PrincipalId:           principalIdVal,
+		PrincipalKind:         principalKindVal,
+		ResourceScopeId:       resourceScopeIdVal,
+		ResourceScopeType:     resourceScopeTypeVal,
+		Scopes:                scopesVal,
+		state:                 attr.ValueStateKnown,
 	}, diags
 }
 
@@ -689,22 +773,24 @@ func (t ItemsType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = ItemsValue{}
 
 type ItemsValue struct {
-	AccessTokenId     basetypes.StringValue `tfsdk:"access_token_id"`
-	CreatedAt         basetypes.StringValue `tfsdk:"created_at"`
-	ExpiresAt         basetypes.StringValue `tfsdk:"expires_at"`
-	LastUsedAt        basetypes.StringValue `tfsdk:"last_used_at"`
-	Name              basetypes.StringValue `tfsdk:"name"`
-	Oauth             basetypes.ObjectValue `tfsdk:"oauth"`
-	PrincipalId       basetypes.StringValue `tfsdk:"principal_id"`
-	PrincipalKind     basetypes.StringValue `tfsdk:"principal_kind"`
-	ResourceScopeId   basetypes.StringValue `tfsdk:"resource_scope_id"`
-	ResourceScopeType basetypes.StringValue `tfsdk:"resource_scope_type"`
-	Scopes            basetypes.ListValue   `tfsdk:"scopes"`
-	state             attr.ValueState
+	AccessTokenId         basetypes.StringValue `tfsdk:"access_token_id"`
+	CreatedAt             basetypes.StringValue `tfsdk:"created_at"`
+	ExpiresAt             basetypes.StringValue `tfsdk:"expires_at"`
+	ExposedAt             basetypes.StringValue `tfsdk:"exposed_at"`
+	ExposedInRepositoryId basetypes.StringValue `tfsdk:"exposed_in_repository_id"`
+	LastUsedAt            basetypes.StringValue `tfsdk:"last_used_at"`
+	Name                  basetypes.StringValue `tfsdk:"name"`
+	Oauth                 basetypes.ObjectValue `tfsdk:"oauth"`
+	PrincipalId           basetypes.StringValue `tfsdk:"principal_id"`
+	PrincipalKind         basetypes.StringValue `tfsdk:"principal_kind"`
+	ResourceScopeId       basetypes.StringValue `tfsdk:"resource_scope_id"`
+	ResourceScopeType     basetypes.StringValue `tfsdk:"resource_scope_type"`
+	Scopes                basetypes.ListValue   `tfsdk:"scopes"`
+	state                 attr.ValueState
 }
 
 func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 11)
+	attrTypes := make(map[string]tftypes.Type, 13)
 
 	var val tftypes.Value
 	var err error
@@ -712,6 +798,8 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 	attrTypes["access_token_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["created_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["expires_at"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["exposed_at"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["exposed_in_repository_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["last_used_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["name"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["oauth"] = basetypes.ObjectType{
@@ -729,7 +817,7 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 11)
+		vals := make(map[string]tftypes.Value, 13)
 
 		val, err = v.AccessTokenId.ToTerraformValue(ctx)
 
@@ -754,6 +842,22 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["expires_at"] = val
+
+		val, err = v.ExposedAt.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["exposed_at"] = val
+
+		val, err = v.ExposedInRepositoryId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["exposed_in_repository_id"] = val
 
 		val, err = v.LastUsedAt.ToTerraformValue(ctx)
 
@@ -883,11 +987,13 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 
 	if diags.HasError() {
 		return types.ObjectUnknown(map[string]attr.Type{
-			"access_token_id": basetypes.StringType{},
-			"created_at":      basetypes.StringType{},
-			"expires_at":      basetypes.StringType{},
-			"last_used_at":    basetypes.StringType{},
-			"name":            basetypes.StringType{},
+			"access_token_id":          basetypes.StringType{},
+			"created_at":               basetypes.StringType{},
+			"expires_at":               basetypes.StringType{},
+			"exposed_at":               basetypes.StringType{},
+			"exposed_in_repository_id": basetypes.StringType{},
+			"last_used_at":             basetypes.StringType{},
+			"name":                     basetypes.StringType{},
 			"oauth": basetypes.ObjectType{
 				AttrTypes: OauthValue{}.AttributeTypes(ctx),
 			},
@@ -902,11 +1008,13 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 	}
 
 	attributeTypes := map[string]attr.Type{
-		"access_token_id": basetypes.StringType{},
-		"created_at":      basetypes.StringType{},
-		"expires_at":      basetypes.StringType{},
-		"last_used_at":    basetypes.StringType{},
-		"name":            basetypes.StringType{},
+		"access_token_id":          basetypes.StringType{},
+		"created_at":               basetypes.StringType{},
+		"expires_at":               basetypes.StringType{},
+		"exposed_at":               basetypes.StringType{},
+		"exposed_in_repository_id": basetypes.StringType{},
+		"last_used_at":             basetypes.StringType{},
+		"name":                     basetypes.StringType{},
 		"oauth": basetypes.ObjectType{
 			AttrTypes: OauthValue{}.AttributeTypes(ctx),
 		},
@@ -930,17 +1038,19 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 	objVal, diags := types.ObjectValue(
 		attributeTypes,
 		map[string]attr.Value{
-			"access_token_id":     v.AccessTokenId,
-			"created_at":          v.CreatedAt,
-			"expires_at":          v.ExpiresAt,
-			"last_used_at":        v.LastUsedAt,
-			"name":                v.Name,
-			"oauth":               oauth,
-			"principal_id":        v.PrincipalId,
-			"principal_kind":      v.PrincipalKind,
-			"resource_scope_id":   v.ResourceScopeId,
-			"resource_scope_type": v.ResourceScopeType,
-			"scopes":              scopesVal,
+			"access_token_id":          v.AccessTokenId,
+			"created_at":               v.CreatedAt,
+			"expires_at":               v.ExpiresAt,
+			"exposed_at":               v.ExposedAt,
+			"exposed_in_repository_id": v.ExposedInRepositoryId,
+			"last_used_at":             v.LastUsedAt,
+			"name":                     v.Name,
+			"oauth":                    oauth,
+			"principal_id":             v.PrincipalId,
+			"principal_kind":           v.PrincipalKind,
+			"resource_scope_id":        v.ResourceScopeId,
+			"resource_scope_type":      v.ResourceScopeType,
+			"scopes":                   scopesVal,
 		})
 
 	return objVal, diags
@@ -970,6 +1080,14 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 	}
 
 	if !v.ExpiresAt.Equal(other.ExpiresAt) {
+		return false
+	}
+
+	if !v.ExposedAt.Equal(other.ExposedAt) {
+		return false
+	}
+
+	if !v.ExposedInRepositoryId.Equal(other.ExposedInRepositoryId) {
 		return false
 	}
 
@@ -1018,11 +1136,13 @@ func (v ItemsValue) Type(ctx context.Context) attr.Type {
 
 func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
-		"access_token_id": basetypes.StringType{},
-		"created_at":      basetypes.StringType{},
-		"expires_at":      basetypes.StringType{},
-		"last_used_at":    basetypes.StringType{},
-		"name":            basetypes.StringType{},
+		"access_token_id":          basetypes.StringType{},
+		"created_at":               basetypes.StringType{},
+		"expires_at":               basetypes.StringType{},
+		"exposed_at":               basetypes.StringType{},
+		"exposed_in_repository_id": basetypes.StringType{},
+		"last_used_at":             basetypes.StringType{},
+		"name":                     basetypes.StringType{},
 		"oauth": basetypes.ObjectType{
 			AttrTypes: OauthValue{}.AttributeTypes(ctx),
 		},

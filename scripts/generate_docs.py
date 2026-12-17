@@ -55,6 +55,8 @@ VALUES = {
     "service_account_id": "gitmoap_group_service_account.ci.service_account_id",
     "sa_id": "gitmoap_group_service_account.ci.service_account_id",
     "asset_id": "gitmoap_repository_release_asset.cli.asset_id",
+    "site_id": "gitmoap_repository_site.docs.site_id",
+    "domain_id": "gitmoap_site_domain.docs.domain_id",
     "username": '"ada"',
     "email": '"ada@example.com"',
     "tag_name": '"v1.0.0"',
@@ -88,6 +90,7 @@ NAMED_VALUES = {
     ("group_wiki_page", "path"): '"home"',
     ("repository_wiki_page", "path"): '"home"',
     ("repository_catalog_resolve", "path"): '["services/payments/handler.go"]',
+    ("repository_site", "name"): '"docs"',
 }
 
 

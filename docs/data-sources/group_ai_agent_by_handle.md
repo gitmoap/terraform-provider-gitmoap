@@ -37,8 +37,8 @@ data "gitmoap_group_ai_agent_by_handle" "acme" {
 ### Read-Only
 
 - `agent_id` (String)
-- `avatar_url` (String) Its picture, `{avatar base}/agents/{agent_id}`, where the deployment stores pictures.
-Nothing is served there until someone uploads one, and a client then draws the agent glyph.
+- `avatar_url` (String) Its picture's URL, when someone has given it one; absent otherwise, and a client then draws
+the agent glyph.
 - `created_at` (String) When it was hired.
 - `display_name` (String)
 - `organization` (Attributes) The organization an agent works in: its top-level group, by id, path and name. (see [below for nested schema](#nestedatt--organization))

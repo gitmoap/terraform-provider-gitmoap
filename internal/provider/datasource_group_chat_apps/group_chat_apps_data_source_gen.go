@@ -30,6 +30,11 @@ func GroupChatAppsDataSourceSchema(ctx context.Context) schema.Schema {
 						Description:         "When it was connected.",
 						MarkdownDescription: "When it was connected.",
 					},
+					"linked_people": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many people linked their Slack account in this workspace, and so hear their\nnotifications there. Only for someone who can connect and disconnect Slack — the\norganization's Owners.",
+						MarkdownDescription: "How many people linked their Slack account in this workspace, and so hear their\nnotifications there. Only for someone who can connect and disconnect Slack — the\norganization's Owners.",
+					},
 					"revoked_at": schema.StringAttribute{
 						Computed:            true,
 						Description:         "When it stopped working, if it has.",
@@ -39,6 +44,11 @@ func GroupChatAppsDataSourceSchema(ctx context.Context) schema.Schema {
 						Computed:            true,
 						Description:         "`active`, or `revoked` once the app was removed from the workspace or its token withdrawn.",
 						MarkdownDescription: "`active`, or `revoked` once the app was removed from the workspace or its token withdrawn.",
+					},
+					"subscribed_channels": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many Slack channels hear a repository or a group of the organization — each counted\nonce, however many it hears, and only while its subscription is active. Only for someone who\ncan connect and disconnect Slack.",
+						MarkdownDescription: "How many Slack channels hear a repository or a group of the organization — each counted\nonce, however many it hears, and only while its subscription is active. Only for someone who\ncan connect and disconnect Slack.",
 					},
 					"team_id": schema.StringAttribute{
 						Computed:            true,
@@ -120,6 +130,24 @@ func (t SlackType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`installed_at expected to be basetypes.StringValue, was: %T`, installedAtAttribute))
 	}
 
+	linkedPeopleAttribute, ok := attributes["linked_people"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`linked_people is missing from object`)
+
+		return nil, diags
+	}
+
+	linkedPeopleVal, ok := linkedPeopleAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`linked_people expected to be basetypes.Int64Value, was: %T`, linkedPeopleAttribute))
+	}
+
 	revokedAtAttribute, ok := attributes["revoked_at"]
 
 	if !ok {
@@ -154,6 +182,24 @@ func (t SlackType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`state expected to be basetypes.StringValue, was: %T`, stateAttribute))
+	}
+
+	subscribedChannelsAttribute, ok := attributes["subscribed_channels"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`subscribed_channels is missing from object`)
+
+		return nil, diags
+	}
+
+	subscribedChannelsVal, ok := subscribedChannelsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`subscribed_channels expected to be basetypes.Int64Value, was: %T`, subscribedChannelsAttribute))
 	}
 
 	teamIdAttribute, ok := attributes["team_id"]
@@ -197,12 +243,14 @@ func (t SlackType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 	}
 
 	return SlackValue{
-		InstalledAt: installedAtVal,
-		RevokedAt:   revokedAtVal,
-		State:       stateVal,
-		TeamId:      teamIdVal,
-		TeamName:    teamNameVal,
-		state:       attr.ValueStateKnown,
+		InstalledAt:        installedAtVal,
+		LinkedPeople:       linkedPeopleVal,
+		RevokedAt:          revokedAtVal,
+		State:              stateVal,
+		SubscribedChannels: subscribedChannelsVal,
+		TeamId:             teamIdVal,
+		TeamName:           teamNameVal,
+		state:              attr.ValueStateKnown,
 	}, diags
 }
 
@@ -287,6 +335,24 @@ func NewSlackValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`installed_at expected to be basetypes.StringValue, was: %T`, installedAtAttribute))
 	}
 
+	linkedPeopleAttribute, ok := attributes["linked_people"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`linked_people is missing from object`)
+
+		return NewSlackValueUnknown(), diags
+	}
+
+	linkedPeopleVal, ok := linkedPeopleAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`linked_people expected to be basetypes.Int64Value, was: %T`, linkedPeopleAttribute))
+	}
+
 	revokedAtAttribute, ok := attributes["revoked_at"]
 
 	if !ok {
@@ -321,6 +387,24 @@ func NewSlackValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`state expected to be basetypes.StringValue, was: %T`, stateAttribute))
+	}
+
+	subscribedChannelsAttribute, ok := attributes["subscribed_channels"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`subscribed_channels is missing from object`)
+
+		return NewSlackValueUnknown(), diags
+	}
+
+	subscribedChannelsVal, ok := subscribedChannelsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`subscribed_channels expected to be basetypes.Int64Value, was: %T`, subscribedChannelsAttribute))
 	}
 
 	teamIdAttribute, ok := attributes["team_id"]
@@ -364,12 +448,14 @@ func NewSlackValue(attributeTypes map[string]attr.Type, attributes map[string]at
 	}
 
 	return SlackValue{
-		InstalledAt: installedAtVal,
-		RevokedAt:   revokedAtVal,
-		State:       stateVal,
-		TeamId:      teamIdVal,
-		TeamName:    teamNameVal,
-		state:       attr.ValueStateKnown,
+		InstalledAt:        installedAtVal,
+		LinkedPeople:       linkedPeopleVal,
+		RevokedAt:          revokedAtVal,
+		State:              stateVal,
+		SubscribedChannels: subscribedChannelsVal,
+		TeamId:             teamIdVal,
+		TeamName:           teamNameVal,
+		state:              attr.ValueStateKnown,
 	}, diags
 }
 
@@ -441,23 +527,27 @@ func (t SlackType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = SlackValue{}
 
 type SlackValue struct {
-	InstalledAt basetypes.StringValue `tfsdk:"installed_at"`
-	RevokedAt   basetypes.StringValue `tfsdk:"revoked_at"`
-	State       basetypes.StringValue `tfsdk:"state"`
-	TeamId      basetypes.StringValue `tfsdk:"team_id"`
-	TeamName    basetypes.StringValue `tfsdk:"team_name"`
-	state       attr.ValueState
+	InstalledAt        basetypes.StringValue `tfsdk:"installed_at"`
+	LinkedPeople       basetypes.Int64Value  `tfsdk:"linked_people"`
+	RevokedAt          basetypes.StringValue `tfsdk:"revoked_at"`
+	State              basetypes.StringValue `tfsdk:"state"`
+	SubscribedChannels basetypes.Int64Value  `tfsdk:"subscribed_channels"`
+	TeamId             basetypes.StringValue `tfsdk:"team_id"`
+	TeamName           basetypes.StringValue `tfsdk:"team_name"`
+	state              attr.ValueState
 }
 
 func (v SlackValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 5)
+	attrTypes := make(map[string]tftypes.Type, 7)
 
 	var val tftypes.Value
 	var err error
 
 	attrTypes["installed_at"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["linked_people"] = basetypes.Int64Type{}.TerraformType(ctx)
 	attrTypes["revoked_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["state"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["subscribed_channels"] = basetypes.Int64Type{}.TerraformType(ctx)
 	attrTypes["team_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["team_name"] = basetypes.StringType{}.TerraformType(ctx)
 
@@ -465,7 +555,7 @@ func (v SlackValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 5)
+		vals := make(map[string]tftypes.Value, 7)
 
 		val, err = v.InstalledAt.ToTerraformValue(ctx)
 
@@ -474,6 +564,14 @@ func (v SlackValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["installed_at"] = val
+
+		val, err = v.LinkedPeople.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["linked_people"] = val
 
 		val, err = v.RevokedAt.ToTerraformValue(ctx)
 
@@ -490,6 +588,14 @@ func (v SlackValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["state"] = val
+
+		val, err = v.SubscribedChannels.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["subscribed_channels"] = val
 
 		val, err = v.TeamId.ToTerraformValue(ctx)
 
@@ -537,11 +643,13 @@ func (v SlackValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 	var diags diag.Diagnostics
 
 	attributeTypes := map[string]attr.Type{
-		"installed_at": basetypes.StringType{},
-		"revoked_at":   basetypes.StringType{},
-		"state":        basetypes.StringType{},
-		"team_id":      basetypes.StringType{},
-		"team_name":    basetypes.StringType{},
+		"installed_at":        basetypes.StringType{},
+		"linked_people":       basetypes.Int64Type{},
+		"revoked_at":          basetypes.StringType{},
+		"state":               basetypes.StringType{},
+		"subscribed_channels": basetypes.Int64Type{},
+		"team_id":             basetypes.StringType{},
+		"team_name":           basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -555,11 +663,13 @@ func (v SlackValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 	objVal, diags := types.ObjectValue(
 		attributeTypes,
 		map[string]attr.Value{
-			"installed_at": v.InstalledAt,
-			"revoked_at":   v.RevokedAt,
-			"state":        v.State,
-			"team_id":      v.TeamId,
-			"team_name":    v.TeamName,
+			"installed_at":        v.InstalledAt,
+			"linked_people":       v.LinkedPeople,
+			"revoked_at":          v.RevokedAt,
+			"state":               v.State,
+			"subscribed_channels": v.SubscribedChannels,
+			"team_id":             v.TeamId,
+			"team_name":           v.TeamName,
 		})
 
 	return objVal, diags
@@ -584,11 +694,19 @@ func (v SlackValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.LinkedPeople.Equal(other.LinkedPeople) {
+		return false
+	}
+
 	if !v.RevokedAt.Equal(other.RevokedAt) {
 		return false
 	}
 
 	if !v.State.Equal(other.State) {
+		return false
+	}
+
+	if !v.SubscribedChannels.Equal(other.SubscribedChannels) {
 		return false
 	}
 
@@ -613,10 +731,12 @@ func (v SlackValue) Type(ctx context.Context) attr.Type {
 
 func (v SlackValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
-		"installed_at": basetypes.StringType{},
-		"revoked_at":   basetypes.StringType{},
-		"state":        basetypes.StringType{},
-		"team_id":      basetypes.StringType{},
-		"team_name":    basetypes.StringType{},
+		"installed_at":        basetypes.StringType{},
+		"linked_people":       basetypes.Int64Type{},
+		"revoked_at":          basetypes.StringType{},
+		"state":               basetypes.StringType{},
+		"subscribed_channels": basetypes.Int64Type{},
+		"team_id":             basetypes.StringType{},
+		"team_name":           basetypes.StringType{},
 	}
 }

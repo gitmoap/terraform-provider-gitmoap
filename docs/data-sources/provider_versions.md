@@ -87,6 +87,9 @@ a run cannot pick up a different build behind the same tag.
 - `name` (String)
 - `outputs` (Attributes List) (see [below for nested schema](#nestedatt--items--capabilities--outputs))
 - `requires_docker` (Boolean)
+- `run_token_scopes` (List of String) The scopes of the short-lived token a step of this capability receives to publish to
+Gitmoap itself, when the step is bound to an environment that requires approval or limits
+which refs deploy to it. Empty for most capabilities, which receive no such token.
 - `source_image_ref` (String) For a verified provider, the image's location in its publisher's registry before gitmoap
 copied it. Absent for providers gitmoap builds itself.
 - `stage_type` (String) The pipeline stage a capability belongs to. Maps verbatim to the

@@ -43,7 +43,13 @@ data "gitmoap_group_chat_apps" "acme" {
 Read-Only:
 
 - `installed_at` (String) When it was connected.
+- `linked_people` (Number) How many people linked their Slack account in this workspace, and so hear their
+notifications there. Only for someone who can connect and disconnect Slack — the
+organization's Owners.
 - `revoked_at` (String) When it stopped working, if it has.
 - `state` (String) `active`, or `revoked` once the app was removed from the workspace or its token withdrawn.
+- `subscribed_channels` (Number) How many Slack channels hear a repository or a group of the organization — each counted
+once, however many it hears, and only while its subscription is active. Only for someone who
+can connect and disconnect Slack.
 - `team_id` (String) Slack's id for the workspace.
 - `team_name` (String) The workspace's name.

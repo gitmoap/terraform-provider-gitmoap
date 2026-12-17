@@ -8,7 +8,8 @@ description: |-
 
 Manage [gitmoap](https://gitmoap.com) as code: groups and the defaults they set for every
 repository beneath them, repositories, labels, milestones and sprints, teams, pipeline variables,
-webhooks and wikis. Data sources read nearly everything else the API serves.
+webhooks, wikis, Pages sites and managed scanning. Data sources read nearly everything else the API
+serves.
 
 ## Example Usage
 
@@ -17,7 +18,7 @@ terraform {
   required_providers {
     gitmoap = {
       source  = "gitmoap/gitmoap"
-      version = "~> 0.0.1"
+      version = "~> 0.3"
     }
   }
 }

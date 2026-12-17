@@ -34,8 +34,8 @@ data "gitmoap_ai_agent_profile" "example" {
 
 ### Read-Only
 
-- `avatar_url` (String) Its picture, `{avatar base}/agents/{agent_id}`, where the deployment stores pictures.
-Nothing is served there until someone uploads one, and a client then draws the agent glyph.
+- `avatar_url` (String) Its picture's URL, when someone has given it one; absent otherwise, and a client then draws
+the agent glyph.
 - `created_at` (String) When it was hired.
 - `display_name` (String)
 - `handle` (String)

@@ -39,13 +39,13 @@ func CatalogServiceDeploymentsDataSourceSchema(ctx context.Context) schema.Schem
 							Attributes: map[string]schema.Attribute{
 								"avatar_url": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-									MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+									Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+									MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 								},
 								"email": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 								},
 								"id": schema.StringAttribute{
 									Computed:            true,
@@ -154,13 +154,13 @@ func CatalogServiceDeploymentsDataSourceSchema(ctx context.Context) schema.Schem
 							Attributes: map[string]schema.Attribute{
 								"avatar_url": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-									MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+									Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+									MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 								},
 								"email": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 								},
 								"id": schema.StringAttribute{
 									Computed:            true,
@@ -223,6 +223,16 @@ func CatalogServiceDeploymentsDataSourceSchema(ctx context.Context) schema.Schem
 							Computed:            true,
 							Description:         "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
 							MarkdownDescription: "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
+						},
+						"url": schema.StringAttribute{
+							Computed:            true,
+							Description:         "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+							MarkdownDescription: "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+						},
+						"version": schema.StringAttribute{
+							Computed:            true,
+							Description:         "What a deployment shipped: 1 to 128 printable characters.",
+							MarkdownDescription: "What a deployment shipped: 1 to 128 printable characters.",
 						},
 					},
 					CustomType: ItemsType{
@@ -562,6 +572,42 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`triggered_by expected to be basetypes.ObjectValue, was: %T`, triggeredByAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return nil, diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return nil, diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return nil, diags
 	}
@@ -582,6 +628,8 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		StartedAt:     startedAtVal,
 		Status:        statusVal,
 		TriggeredBy:   triggeredByVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -919,6 +967,42 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`triggered_by expected to be basetypes.ObjectValue, was: %T`, triggeredByAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return NewItemsValueUnknown(), diags
 	}
@@ -939,6 +1023,8 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		StartedAt:     startedAtVal,
 		Status:        statusVal,
 		TriggeredBy:   triggeredByVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -1026,11 +1112,13 @@ type ItemsValue struct {
 	StartedAt     basetypes.StringValue `tfsdk:"started_at"`
 	Status        basetypes.StringValue `tfsdk:"status"`
 	TriggeredBy   basetypes.ObjectValue `tfsdk:"triggered_by"`
+	Url           basetypes.StringValue `tfsdk:"url"`
+	Version       basetypes.StringValue `tfsdk:"version"`
 	state         attr.ValueState
 }
 
 func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 15)
+	attrTypes := make(map[string]tftypes.Type, 17)
 
 	var val tftypes.Value
 	var err error
@@ -1054,12 +1142,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 	attrTypes["triggered_by"] = basetypes.ObjectType{
 		AttrTypes: TriggeredByValue{}.AttributeTypes(ctx),
 	}.TerraformType(ctx)
+	attrTypes["url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["version"] = basetypes.StringType{}.TerraformType(ctx)
 
 	objectType := tftypes.Object{AttributeTypes: attrTypes}
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 15)
+		vals := make(map[string]tftypes.Value, 17)
 
 		val, err = v.ApprovedBy.ToTerraformValue(ctx)
 
@@ -1181,6 +1271,22 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 		vals["triggered_by"] = val
 
+		val, err = v.Url.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["url"] = val
+
+		val, err = v.Version.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["version"] = val
+
 		if err := tftypes.ValidateValue(objectType, vals); err != nil {
 			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
 		}
@@ -1272,6 +1378,8 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 		"triggered_by": basetypes.ObjectType{
 			AttrTypes: TriggeredByValue{}.AttributeTypes(ctx),
 		},
+		"url":     basetypes.StringType{},
+		"version": basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -1300,6 +1408,8 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"started_at":      v.StartedAt,
 			"status":          v.Status,
 			"triggered_by":    triggeredBy,
+			"url":             v.Url,
+			"version":         v.Version,
 		})
 
 	return objVal, diags
@@ -1380,6 +1490,14 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.Url.Equal(other.Url) {
+		return false
+	}
+
+	if !v.Version.Equal(other.Version) {
+		return false
+	}
+
 	return true
 }
 
@@ -1412,6 +1530,8 @@ func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 		"triggered_by": basetypes.ObjectType{
 			AttrTypes: TriggeredByValue{}.AttributeTypes(ctx),
 		},
+		"url":     basetypes.StringType{},
+		"version": basetypes.StringType{},
 	}
 }
 

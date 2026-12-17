@@ -3,13 +3,13 @@
 page_title: "gitmoap_issue_criterion_kinds Data Source - gitmoap"
 subcategory: ""
 description: |-
-  The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — manual, test, metric, coverage, node and scorecard_check, which is filed automatically and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.
+  The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — manual, test, metric, coverage, node, and scorecard_check and finding, which the platform adds itself and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.
   The token needs issue:read.
 ---
 
 # gitmoap_issue_criterion_kinds (Data Source)
 
-The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — `manual`, `test`, `metric`, `coverage`, `node` and `scorecard_check`, which is filed automatically and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.
+The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — `manual`, `test`, `metric`, `coverage`, `node`, and `scorecard_check` and `finding`, which the platform adds itself and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.
 
 The token needs `issue:read`.
 
@@ -40,9 +40,10 @@ JSON: set it with `jsonencode()`.
 manual checkbox).
 - `fields` (Attributes List) The typed argument fields. (see [below for nested schema](#nestedatt--kinds--fields))
 - `kind` (String) A kind of acceptance criterion. `Manual` is a human-ticked checkbox (no binding); the
-rest bind to a predicate the platform evaluates from pipeline evidence.
+rest bind to a predicate the platform evaluates — from pipeline evidence, from a
+service-catalog check, or from a scanner's finding.
 - `label` (String)
-- `proved_by` (String) What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check.
+- `proved_by` (String) What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check. `findings`: a scanner's finding, fixed or dismissed.
 
 <a id="nestedatt--kinds--fields"></a>
 ### Nested Schema for `kinds.fields`

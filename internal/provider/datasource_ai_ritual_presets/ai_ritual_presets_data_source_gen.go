@@ -46,8 +46,8 @@ func AiRitualPresetsDataSourceSchema(ctx context.Context) schema.Schema {
 								Attributes: map[string]schema.Attribute{
 									"budget_micros": schema.Int64Attribute{
 										Computed:            true,
-										Description:         "The most one run may spend, in millionths of a dollar; $5 when absent. A run reaching it\nends early and applies nothing it had not finished.",
-										MarkdownDescription: "The most one run may spend, in millionths of a dollar; $5 when absent. A run reaching it\nends early and applies nothing it had not finished.",
+										Description:         "The most one run may spend, in millionths of a euro; EUR 5 when absent. A run reaching it\nends early and applies nothing it had not finished.",
+										MarkdownDescription: "The most one run may spend, in millionths of a euro; EUR 5 when absent. A run reaching it\nends early and applies nothing it had not finished.",
 									},
 									"cadence": schema.SingleNestedAttribute{
 										Attributes: map[string]schema.Attribute{

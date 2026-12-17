@@ -199,9 +199,9 @@ var resourceAPIs = map[string]resourceAPI{
 		UpdateOnly: []string{"closed"},
 	},
 	"group_mr_settings": {
-		Create:   operation{Method: "PATCH", Path: "/groups/{group_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
+		Create:   operation{Method: "PATCH", Path: "/groups/{group_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "findings_merge_threshold": "findings_merge_threshold", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
 		Read:     operation{Method: "GET", Path: "/groups/{group_id}/mr-settings"},
-		Update:   &operation{Method: "PATCH", Path: "/groups/{group_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
+		Update:   &operation{Method: "PATCH", Path: "/groups/{group_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "findings_merge_threshold": "findings_merge_threshold", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
 		Delete:   &operation{Method: "DELETE", Path: "/groups/{group_id}/mr-settings"},
 		Params:   map[string]string{"group_id": "group_id"},
 		Identity: []string{"group_id"},
@@ -261,6 +261,15 @@ var resourceAPIs = map[string]resourceAPI{
 		Params:   map[string]string{"group_id": "group_id"},
 		Identity: []string{"group_id"},
 	},
+	"group_scanning": {
+		Create:     operation{Method: "PATCH", Path: "/groups/{group_id}/scanning", Body: map[string]string{"analyzer_settings": "analyzer_settings", "branches": "branches", "code": "code", "code_enforced": "code_enforced", "dependencies": "dependencies", "dependencies_enforced": "dependencies_enforced", "enabled": "enabled", "enabled_enforced": "enabled_enforced", "history_on_enable": "history_on_enable", "honour_inline_suppressions": "honour_inline_suppressions", "iac": "iac", "iac_enforced": "iac_enforced", "merge_requests": "merge_requests", "secrets": "secrets", "secrets_enforced": "secrets_enforced"}},
+		Read:       operation{Method: "GET", Path: "/groups/{group_id}/scanning"},
+		Update:     &operation{Method: "PATCH", Path: "/groups/{group_id}/scanning", Body: map[string]string{"analyzer_settings": "analyzer_settings", "branches": "branches", "code": "code", "code_enforced": "code_enforced", "dependencies": "dependencies", "dependencies_enforced": "dependencies_enforced", "enabled": "enabled", "enabled_enforced": "enabled_enforced", "history_on_enable": "history_on_enable", "honour_inline_suppressions": "honour_inline_suppressions", "iac": "iac", "iac_enforced": "iac_enforced", "merge_requests": "merge_requests", "secrets": "secrets", "secrets_enforced": "secrets_enforced"}},
+		Params:     map[string]string{"group_id": "group_id"},
+		Identity:   []string{"group_id"},
+		Renames:    map[string]string{"settings.analyzer_settings.analyzer_settings_code": "code", "settings.analyzer_settings.analyzer_settings_iac": "iac", "settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude", "settings.analyzer_settings.analyzer_settings_secrets": "secrets", "settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"},
+		Transforms: map[string]string{"analyzer_settings": "json"},
+	},
 	"group_scim_token": {
 		Create:   operation{Method: "POST", Path: "/groups/{group_id}/scim-tokens", Body: map[string]string{"name": "name"}},
 		Read:     operation{Method: "GET", Path: "/groups/{group_id}/scim-tokens", Items: "tokens"},
@@ -277,6 +286,16 @@ var resourceAPIs = map[string]resourceAPI{
 		Delete:   &operation{Method: "DELETE", Path: "/service-accounts/{sa_id}"},
 		Params:   map[string]string{"group_id": "group_id", "sa_id": "service_account_id"},
 		Identity: []string{"group_id", "service_account_id"},
+	},
+	"group_site": {
+		Create:   operation{Method: "POST", Path: "/groups/{group_id}/sites", Body: map[string]string{"error_document": "error_document", "index_document": "index_document", "name": "name", "spa_fallback": "spa_fallback"}},
+		Read:     operation{Method: "GET", Path: "/sites/{site_id}"},
+		Update:   &operation{Method: "PATCH", Path: "/sites/{site_id}", Body: map[string]string{"error_document": "error_document", "index_document": "index_document", "spa_fallback": "spa_fallback"}},
+		Delete:   &operation{Method: "DELETE", Path: "/sites/{site_id}"},
+		Params:   map[string]string{"group_id": "group_id", "site_id": "site_id"},
+		Identity: []string{"group_id", "site_id"},
+		Replace:  []string{"name"},
+		Renames:  map[string]string{"opened.by.by_imported": "imported"},
 	},
 	"group_sso_connection": {
 		Create:    operation{Method: "PUT", Path: "/groups/{group_id}/sso-connection", Body: map[string]string{"attribute_mapping": "attribute_mapping", "auto_provision": "auto_provision", "default_role": "default_role", "enforced": "enforced", "idp_sync_max_age_days": "idp_sync_max_age_days", "oidc": "oidc", "protocol": "protocol", "saml": "saml"}},
@@ -325,11 +344,12 @@ var resourceAPIs = map[string]resourceAPI{
 		WriteOnly: []string{"secret"},
 	},
 	"group_wiki": {
-		Create:   operation{Method: "PATCH", Path: "/groups/{group_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "source": "source", "source_path": "source_path"}},
+		Create:   operation{Method: "PATCH", Path: "/groups/{group_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "site_id": "site_id", "source": "source", "source_path": "source_path"}},
 		Read:     operation{Method: "GET", Path: "/groups/{group_id}/wiki"},
-		Update:   &operation{Method: "PATCH", Path: "/groups/{group_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "source": "source", "source_path": "source_path"}},
+		Update:   &operation{Method: "PATCH", Path: "/groups/{group_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "site_id": "site_id", "source": "source", "source_path": "source_path"}},
 		Params:   map[string]string{"group_id": "group_id"},
 		Identity: []string{"group_id"},
+		Renames:  map[string]string{"site_bound_by.site_bound_by_imported": "imported"},
 	},
 	"group_wiki_page": {
 		Create:   operation{Method: "POST", Path: "/groups/{group_id}/wiki/pages", Body: map[string]string{"content": "content", "format": "format", "message": "message", "path": "path", "title": "title"}},
@@ -352,12 +372,12 @@ var resourceAPIs = map[string]resourceAPI{
 	"repository": {
 		Create:     operation{Method: "POST", Path: "/repositories", Body: map[string]string{"avatar": "avatar", "description": "description", "display_name": "display_name", "group_id": "group_id", "listed": "listed", "repository_name": "repository_name", "visibility": "visibility"}},
 		Read:       operation{Method: "GET", Path: "/repositories/{repo_id}"},
-		Update:     &operation{Method: "PUT", Path: "/repositories/{repo_id}", Body: map[string]string{"avatar": "avatar", "catalog_enabled": "catalog_enabled", "description": "description", "display_name": "display_name", "listed": "listed", "pipelines_enabled": "pipelines_enabled", "repository_name": "repository_name", "visibility": "visibility"}},
+		Update:     &operation{Method: "PUT", Path: "/repositories/{repo_id}", Body: map[string]string{"avatar": "avatar", "catalog_enabled": "catalog_enabled", "description": "description", "display_name": "display_name", "listed": "listed", "pipelines_enabled": "pipelines_enabled", "repository_name": "repository_name", "template": "template", "visibility": "visibility"}},
 		Delete:     &operation{Method: "DELETE", Path: "/repositories/{repo_id}"},
 		Params:     map[string]string{"repo_id": "repository_id"},
 		Identity:   []string{"repository_id"},
 		Replace:    []string{"group_id"},
-		UpdateOnly: []string{"catalog_enabled", "pipelines_enabled"},
+		UpdateOnly: []string{"catalog_enabled", "pipelines_enabled", "template"},
 	},
 	"repository_access_grant": {
 		Create:   operation{Method: "POST", Path: "/repositories/{repo_id}/access/grants", Body: map[string]string{"expires_at": "expires_at", "reason": "reason", "role": "role", "subject": "subject"}},
@@ -500,9 +520,9 @@ var resourceAPIs = map[string]resourceAPI{
 		WriteOnly: []string{"token"},
 	},
 	"repository_mr_settings": {
-		Create:   operation{Method: "PATCH", Path: "/repositories/{repo_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
+		Create:   operation{Method: "PATCH", Path: "/repositories/{repo_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "findings_merge_threshold": "findings_merge_threshold", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
 		Read:     operation{Method: "GET", Path: "/repositories/{repo_id}/mr-settings"},
-		Update:   &operation{Method: "PATCH", Path: "/repositories/{repo_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
+		Update:   &operation{Method: "PATCH", Path: "/repositories/{repo_id}/mr-settings", Body: map[string]string{"allow_merge_without_pipeline": "allow_merge_without_pipeline", "block_on_rejection": "block_on_rejection", "delete_source_branch_default": "delete_source_branch_default", "findings_merge_threshold": "findings_merge_threshold", "merge_method": "merge_method", "override_group_settings": "override_group_settings", "require_issue_criteria_green": "require_issue_criteria_green", "require_linked_issue": "require_linked_issue", "require_pipeline_success": "require_pipeline_success", "squash_option": "squash_option", "stack_auto_retarget": "stack_auto_retarget", "stack_enforce_merge_order": "stack_enforce_merge_order", "stack_restack_strategy": "stack_restack_strategy", "unresolved_threads": "unresolved_threads"}},
 		Delete:   &operation{Method: "DELETE", Path: "/repositories/{repo_id}/mr-settings"},
 		Params:   map[string]string{"repo_id": "repo_id"},
 		Identity: []string{"repo_id"},
@@ -555,6 +575,15 @@ var resourceAPIs = map[string]resourceAPI{
 		Identity: []string{"repo_id", "tag_name", "asset_id"},
 		Replace:  []string{"content_type", "name", "size"},
 	},
+	"repository_scanning": {
+		Create:     operation{Method: "PATCH", Path: "/repositories/{repo_id}/scanning", Body: map[string]string{"analyzer_settings": "analyzer_settings", "branches": "branches", "code": "code", "dependencies": "dependencies", "enabled": "enabled", "history_on_enable": "history_on_enable", "honour_inline_suppressions": "honour_inline_suppressions", "iac": "iac", "merge_requests": "merge_requests", "secrets": "secrets"}},
+		Read:       operation{Method: "GET", Path: "/repositories/{repo_id}/scanning"},
+		Update:     &operation{Method: "PATCH", Path: "/repositories/{repo_id}/scanning", Body: map[string]string{"analyzer_settings": "analyzer_settings", "branches": "branches", "code": "code", "dependencies": "dependencies", "enabled": "enabled", "history_on_enable": "history_on_enable", "honour_inline_suppressions": "honour_inline_suppressions", "iac": "iac", "merge_requests": "merge_requests", "secrets": "secrets"}},
+		Params:     map[string]string{"repo_id": "repo_id"},
+		Identity:   []string{"repo_id"},
+		Renames:    map[string]string{"settings.analyzer_settings.analyzer_settings_code": "code", "settings.analyzer_settings.analyzer_settings_iac": "iac", "settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude", "settings.analyzer_settings.analyzer_settings_secrets": "secrets", "settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"},
+		Transforms: map[string]string{"analyzer_settings": "json"},
+	},
 	"repository_service_account": {
 		Create:   operation{Method: "POST", Path: "/repositories/{repo_id}/service-accounts", Body: map[string]string{"access_level": "access_level", "avatar": "avatar", "name": "name"}},
 		Read:     operation{Method: "GET", Path: "/service-accounts/{sa_id}"},
@@ -562,6 +591,16 @@ var resourceAPIs = map[string]resourceAPI{
 		Delete:   &operation{Method: "DELETE", Path: "/service-accounts/{sa_id}"},
 		Params:   map[string]string{"repo_id": "repo_id", "sa_id": "service_account_id"},
 		Identity: []string{"repo_id", "service_account_id"},
+	},
+	"repository_site": {
+		Create:   operation{Method: "POST", Path: "/repositories/{repo_id}/sites", Body: map[string]string{"error_document": "error_document", "index_document": "index_document", "name": "name", "spa_fallback": "spa_fallback"}},
+		Read:     operation{Method: "GET", Path: "/sites/{site_id}"},
+		Update:   &operation{Method: "PATCH", Path: "/sites/{site_id}", Body: map[string]string{"error_document": "error_document", "index_document": "index_document", "spa_fallback": "spa_fallback"}},
+		Delete:   &operation{Method: "DELETE", Path: "/sites/{site_id}"},
+		Params:   map[string]string{"repo_id": "repo_id", "site_id": "site_id"},
+		Identity: []string{"repo_id", "site_id"},
+		Replace:  []string{"name"},
+		Renames:  map[string]string{"opened.by.by_imported": "imported"},
 	},
 	"repository_tag": {
 		Create:   operation{Method: "POST", Path: "/repositories/{repo_id}/tags", Body: map[string]string{"message": "message", "tag_name": "tag_name", "target": "target"}},
@@ -590,11 +629,12 @@ var resourceAPIs = map[string]resourceAPI{
 		WriteOnly: []string{"secret"},
 	},
 	"repository_wiki": {
-		Create:   operation{Method: "PATCH", Path: "/repositories/{repo_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "source": "source", "source_path": "source_path"}},
+		Create:   operation{Method: "PATCH", Path: "/repositories/{repo_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "site_id": "site_id", "source": "source", "source_path": "source_path"}},
 		Read:     operation{Method: "GET", Path: "/repositories/{repo_id}/wiki"},
-		Update:   &operation{Method: "PATCH", Path: "/repositories/{repo_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "source": "source", "source_path": "source_path"}},
+		Update:   &operation{Method: "PATCH", Path: "/repositories/{repo_id}/wiki", Body: map[string]string{"default_page": "default_page", "enabled": "enabled", "site_id": "site_id", "source": "source", "source_path": "source_path"}},
 		Params:   map[string]string{"repo_id": "repo_id"},
 		Identity: []string{"repo_id"},
+		Renames:  map[string]string{"site_bound_by.site_bound_by_imported": "imported"},
 	},
 	"repository_wiki_page": {
 		Create:   operation{Method: "POST", Path: "/repositories/{repo_id}/wiki/pages", Body: map[string]string{"content": "content", "format": "format", "message": "message", "path": "path", "title": "title"}},
@@ -622,6 +662,14 @@ var resourceAPIs = map[string]resourceAPI{
 		Identity: []string{"sa_id", "access_token.access_token_id"},
 		Match:    map[string]string{"access_token.access_token_id": "access_token.access_token_id"},
 		Replace:  []string{"expires_in_days", "name", "resource", "scopes"},
+	},
+	"site_domain": {
+		Create:   operation{Method: "POST", Path: "/sites/{site_id}/domains", Body: map[string]string{"domain": "domain"}},
+		Read:     operation{Method: "GET", Path: "/sites/{site_id}/domains/{domain_id}"},
+		Delete:   &operation{Method: "DELETE", Path: "/sites/{site_id}/domains/{domain_id}"},
+		Params:   map[string]string{"domain_id": "domain_id", "site_id": "site_id"},
+		Identity: []string{"site_id", "domain_id"},
+		Replace:  []string{"domain"},
 	},
 	"team": {
 		Create:   operation{Method: "POST", Path: "/groups/{group_id}/teams", Body: map[string]string{"description": "description", "members": "members", "name": "name", "slug": "slug"}},
@@ -854,6 +902,10 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/fork-settings"},
 		Params: map[string]string{"group_id": "group_id"},
 	},
+	"group_held_names": {
+		Read:   operation{Method: "GET", Path: "/groups/{group_id}/held-names"},
+		Params: map[string]string{"group_id": "group_id"},
+	},
 	"group_imported_identities": {
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/imported-identities", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
 		Params: map[string]string{"group_id": "group_id"},
@@ -970,9 +1022,18 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/push-rules"},
 		Params: map[string]string{"group_id": "group_id"},
 	},
+	"group_repository_templates": {
+		Read:   operation{Method: "GET", Path: "/groups/{group_id}/repository-templates", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
+		Params: map[string]string{"group_id": "group_id"},
+	},
 	"group_roles": {
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/roles", Pages: &pages{Param: "next_token", Items: "roles", Limit: 0}},
 		Params: map[string]string{"group_id": "group_id"},
+	},
+	"group_scanning": {
+		Read:    operation{Method: "GET", Path: "/groups/{group_id}/scanning"},
+		Params:  map[string]string{"group_id": "group_id"},
+		Renames: map[string]string{"settings.analyzer_settings.analyzer_settings_code": "code", "settings.analyzer_settings.analyzer_settings_iac": "iac", "settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude", "settings.analyzer_settings.analyzer_settings_secrets": "secrets", "settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"},
 	},
 	"group_scim_tokens": {
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/scim-tokens"},
@@ -981,6 +1042,11 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 	"group_service_accounts": {
 		Read:   operation{Method: "GET", Path: "/groups/{group_id}/service-accounts", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
 		Params: map[string]string{"group_id": "group_id"},
+	},
+	"group_sites": {
+		Read:    operation{Method: "GET", Path: "/groups/{group_id}/sites", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
+		Params:  map[string]string{"group_id": "group_id"},
+		Renames: map[string]string{"items.opened.by.by_imported": "imported"},
 	},
 	"group_sso_connection": {
 		Read:    operation{Method: "GET", Path: "/groups/{group_id}/sso-connection"},
@@ -1020,8 +1086,9 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Params: map[string]string{"group_id": "group_id"},
 	},
 	"group_wiki": {
-		Read:   operation{Method: "GET", Path: "/groups/{group_id}/wiki"},
-		Params: map[string]string{"group_id": "group_id"},
+		Read:    operation{Method: "GET", Path: "/groups/{group_id}/wiki"},
+		Params:  map[string]string{"group_id": "group_id"},
+		Renames: map[string]string{"site_bound_by.site_bound_by_imported": "imported"},
 	},
 	"group_wiki_page": {
 		Read:    operation{Method: "GET", Path: "/groups/{group_id}/wiki/pages/{path}"},
@@ -1324,9 +1391,24 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Params:     map[string]string{"repo_id": "repo_id"},
 		Transforms: map[string]string{"items.config_overrides": "json"},
 	},
+	"repository_scanning": {
+		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/scanning"},
+		Params:  map[string]string{"repo_id": "repo_id"},
+		Renames: map[string]string{"settings.analyzer_settings.analyzer_settings_code": "code", "settings.analyzer_settings.analyzer_settings_iac": "iac", "settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude", "settings.analyzer_settings.analyzer_settings_secrets": "secrets", "settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules", "settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"},
+	},
 	"repository_service_accounts": {
 		Read:   operation{Method: "GET", Path: "/repositories/{repo_id}/service-accounts", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
 		Params: map[string]string{"repo_id": "repo_id"},
+	},
+	"repository_site": {
+		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/sites/{name}"},
+		Params:  map[string]string{"name": "name", "repo_id": "repo_id"},
+		Renames: map[string]string{"opened.by.by_imported": "imported"},
+	},
+	"repository_sites": {
+		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/sites", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
+		Params:  map[string]string{"repo_id": "repo_id"},
+		Renames: map[string]string{"items.opened.by.by_imported": "imported"},
 	},
 	"repository_tag": {
 		Read:   operation{Method: "GET", Path: "/repositories/{repo_id}/tags/{tag_name}"},
@@ -1344,6 +1426,11 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Read:   operation{Method: "GET", Path: "/repositories/{repo_id}/tags", Query: map[string]string{"search": "search", "sort": "sort"}, Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
 		Params: map[string]string{"repo_id": "repo_id"},
 	},
+	"repository_template": {
+		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/template", Query: map[string]string{"ref": "ref"}},
+		Params:  map[string]string{"repo_id": "repo_id"},
+		Renames: map[string]string{"destinations.destinations_problems": "problems", "manifest.manifest_destinations": "destinations", "manifest.manifest_destinations.destinations_connections": "connections", "manifest.manifest_destinations.destinations_package": "package", "manifest.manifest_destinations.destinations_site": "site"},
+	},
 	"repository_webhook": {
 		Read:   operation{Method: "GET", Path: "/repositories/{repo_id}/webhooks/{webhook_id}"},
 		Params: map[string]string{"repo_id": "repo_id", "webhook_id": "webhook_id"},
@@ -1353,8 +1440,9 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Params: map[string]string{"repo_id": "repo_id"},
 	},
 	"repository_wiki": {
-		Read:   operation{Method: "GET", Path: "/repositories/{repo_id}/wiki"},
-		Params: map[string]string{"repo_id": "repo_id"},
+		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/wiki"},
+		Params:  map[string]string{"repo_id": "repo_id"},
+		Renames: map[string]string{"site_bound_by.site_bound_by_imported": "imported"},
 	},
 	"repository_wiki_page": {
 		Read:    operation{Method: "GET", Path: "/repositories/{repo_id}/wiki/pages/{path}"},
@@ -1369,6 +1457,10 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 		Read:   operation{Method: "GET", Path: "/roles/{role_id}"},
 		Params: map[string]string{"role_id": "role_id"},
 	},
+	"scanning_analyzers": {
+		Read:   operation{Method: "GET", Path: "/scanning/analyzers"},
+		Params: map[string]string{},
+	},
 	"service_account": {
 		Read:   operation{Method: "GET", Path: "/service-accounts/{sa_id}"},
 		Params: map[string]string{"sa_id": "service_account_id"},
@@ -1376,6 +1468,32 @@ var dataSourceAPIs = map[string]dataSourceAPI{
 	"service_account_tokens": {
 		Read:   operation{Method: "GET", Path: "/service-accounts/{sa_id}/tokens", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
 		Params: map[string]string{"sa_id": "sa_id"},
+	},
+	"site": {
+		Read:    operation{Method: "GET", Path: "/sites/{site_id}"},
+		Params:  map[string]string{"site_id": "site_id"},
+		Renames: map[string]string{"opened.by.by_imported": "imported"},
+	},
+	"site_deployment": {
+		Read:   operation{Method: "GET", Path: "/sites/{site_id}/deployments/{deployment_id}"},
+		Params: map[string]string{"deployment_id": "deployment_id", "site_id": "site_id"},
+	},
+	"site_deployments": {
+		Read:   operation{Method: "GET", Path: "/sites/{site_id}/deployments", Pages: &pages{Param: "next_token", Items: "items", Limit: 0}},
+		Params: map[string]string{"site_id": "site_id"},
+	},
+	"site_domain": {
+		Read:   operation{Method: "GET", Path: "/sites/{site_id}/domains/{domain_id}"},
+		Params: map[string]string{"domain_id": "domain_id", "site_id": "site_id"},
+	},
+	"site_domains": {
+		Read:   operation{Method: "GET", Path: "/sites/{site_id}/domains"},
+		Params: map[string]string{"site_id": "site_id"},
+	},
+	"starters": {
+		Read:    operation{Method: "GET", Path: "/starters"},
+		Params:  map[string]string{},
+		Renames: map[string]string{"items.destinations.destinations_reason": "reason"},
 	},
 	"team": {
 		Read:   operation{Method: "GET", Path: "/teams/{team_id}"},

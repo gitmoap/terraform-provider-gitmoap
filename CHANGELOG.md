@@ -1,3 +1,57 @@
+## 0.3.0 (December 17, 2026)
+
+Generated from the gitmoap API 0.137.0.
+
+BREAKING CHANGES:
+
+* A commit's `author_avatar_url` and `committer_avatar_url` are gone from `gitmoap_repository_branch`
+  and `gitmoap_repository_tag`, and from the `gitmoap_repository_branch`,
+  `gitmoap_repository_branches`, `gitmoap_repository_tag` and `gitmoap_repository_tags` data
+  sources: the API no longer sends a picture it would have had to derive from an address.
+
+FEATURES:
+
+* `gitmoap_repository` has `template`: whether people who can read the repository may start new
+  repositories from it. It changes in place, and the `gitmoap_repository_template` data source reads
+  what starting from it would copy and create. A repository also reads `clone_url`, the address
+  stock git clones over HTTPS, and `import_state`.
+* A service account may hold any access level where it belongs, `owner` included:
+  `gitmoap_group_service_account`'s and `gitmoap_repository_service_account`'s `access_level` say so.
+  Only an Owner makes one an Owner.
+* Who created a repository or a group, `created_by`, may be a service account as well as a person:
+  it holds whichever ID the API gives, on `gitmoap_repository` and `gitmoap_group` and on the data
+  sources that read them.
+* New resources: `gitmoap_group_site` and `gitmoap_repository_site`, a Gitmoap Pages site published
+  from a group or a repository; `gitmoap_site_domain`, a domain of your own that serves one, with the
+  two DNS records it needs; and `gitmoap_group_scanning` and `gitmoap_repository_scanning`, managed
+  scanning's settings, which a group can enforce for everything beneath it.
+* New data sources: `gitmoap_site`, `gitmoap_group_sites`, `gitmoap_repository_site`,
+  `gitmoap_repository_sites`, `gitmoap_site_domain`, `gitmoap_site_domains`,
+  `gitmoap_site_deployment` and `gitmoap_site_deployments`; `gitmoap_group_scanning`,
+  `gitmoap_repository_scanning` and `gitmoap_scanning_analyzers`; `gitmoap_repository_template`,
+  `gitmoap_group_repository_templates` and `gitmoap_starters`; and `gitmoap_group_held_names`.
+* A wiki publishes itself as a Pages site with `site_id`, on `gitmoap_group_wiki` and
+  `gitmoap_repository_wiki`, and reads who bound it, `site_bound_by`.
+* Merge request settings have `findings_merge_threshold`, which findings hold a merge. A mirror
+  reads `sync_preview`, what a sync would change now. A service account token reads `exposed_at`,
+  when a scan last found it in a repository. An issue blueprint's criterion can name a finding. A
+  deployment reads its `url` and `version`, a provider version's capabilities their
+  `run_token_scopes`, and a template its `recipe`.
+
+NOTES:
+
+* A site deployment isn't a resource: a pipeline or `gitmoap pages deploy` creates one, uploads its
+  files and activates it. The data sources read them. A site starts private, and is opened to more
+  people from the web app, so `visibility` is read-only; and the catalog environment a site is
+  bound to is set from the web app or the API, not here yet.
+* Scanning settings are read back as they apply, so each switch shows a change when a group above
+  overrides it. A group's `<setting>_enforced`, and `analyzer_settings`, keep what the configuration
+  sets: the API reads them back in another shape. The API has no way to delete scanning settings:
+  destroying the resource leaves them as they are.
+* `gitmoap_group_by_path`'s and `gitmoap_repository_by_path`'s `full_path`, and
+  `gitmoap_repositories`' `group_path`, are checked before the plan, as the API checks them: lowercase
+  letters, digits and hyphens, in parts joined with `/`.
+
 ## 0.2.0 (November 24, 2026)
 
 Generated from the gitmoap API 0.116.0.

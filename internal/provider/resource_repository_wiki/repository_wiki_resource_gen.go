@@ -34,13 +34,13 @@ func RepositoryWikiResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -139,6 +139,86 @@ func RepositoryWikiResourceSchema(ctx context.Context) schema.Schema {
 			"scope_type": schema.StringAttribute{
 				Computed: true,
 			},
+			"site_bound_by": schema.SingleNestedAttribute{
+				Attributes: map[string]schema.Attribute{
+					"avatar_url": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+					},
+					"email": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+					},
+					"id": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on\na redacted actor and on an outside author (`imported`).",
+						MarkdownDescription: "The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on\na redacted actor and on an outside author (`imported`).",
+					},
+					"kind": schema.StringAttribute{
+						Computed:            true,
+						Description:         "A person, a service account or an AI organization's agent — which of the three a principal is,\nand so which page it links to: a person's profile, a service account's page or an agent's page.",
+						MarkdownDescription: "A person, a service account or an AI organization's agent — which of the three a principal is,\nand so which page it links to: a person's profile, a service account's page or an agent's page.",
+					},
+					"site_bound_by_imported": schema.SingleNestedAttribute{
+						Attributes: map[string]schema.Attribute{
+							"identity_id": schema.StringAttribute{
+								Computed:            true,
+								Description:         "The outside author's id among the organization's imported identities.",
+								MarkdownDescription: "The outside author's id among the organization's imported identities.",
+							},
+							"login": schema.StringAttribute{
+								Computed:            true,
+								Description:         "Their login on that host.",
+								MarkdownDescription: "Their login on that host.",
+							},
+							"name": schema.StringAttribute{
+								Computed:            true,
+								Description:         "Their name on that host, when it gave one.",
+								MarkdownDescription: "Their name on that host, when it gave one.",
+							},
+							"profile_url": schema.StringAttribute{
+								Computed:            true,
+								Description:         "Their profile's address on that host, when it gave one.",
+								MarkdownDescription: "Their profile's address on that host, when it gave one.",
+							},
+							"source_host": schema.StringAttribute{
+								Computed:            true,
+								Description:         "The host they wrote on, such as `github.com`.",
+								MarkdownDescription: "The host they wrote on, such as `github.com`.",
+							},
+						},
+						CustomType: SiteBoundByImportedType{
+							ObjectType: types.ObjectType{
+								AttrTypes: SiteBoundByImportedValue{}.AttributeTypes(ctx),
+							},
+						},
+						Computed:            true,
+						Description:         "An author who wrote on another host — a work item, a merge request, a comment, a release an import\nbrought — and whom nobody here is linked to yet.",
+						MarkdownDescription: "An author who wrote on another host — a work item, a merge request, a comment, a release an import\nbrought — and whom nobody here is linked to yet.",
+					},
+					"username": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The name to show: a person's or service account's username, or an agent's handle (which\nalways ends in `-ai`). `deleted-user` when the actor no longer resolves, `redacted` when the\ncaller may not see who it was. A closed account whose work stays is `closed-` and twelve hex\ndigits, a shape no open account may take, with an address under `.invalid`.",
+						MarkdownDescription: "The name to show: a person's or service account's username, or an agent's handle (which\nalways ends in `-ai`). `deleted-user` when the actor no longer resolves, `redacted` when the\ncaller may not see who it was. A closed account whose work stays is `closed-` and twelve hex\ndigits, a shape no open account may take, with an address under `.invalid`.",
+					},
+				},
+				CustomType: SiteBoundByType{
+					ObjectType: types.ObjectType{
+						AttrTypes: SiteBoundByValue{}.AttributeTypes(ctx),
+					},
+				},
+				Computed:            true,
+				Description:         "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
+				MarkdownDescription: "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
+			},
+			"site_id": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				Description:         "A Pages site's id: one website published from a repository or a group.",
+				MarkdownDescription: "A Pages site's id: one website published from a repository or a group.",
+			},
 			"source": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
@@ -168,21 +248,23 @@ func RepositoryWikiResourceSchema(ctx context.Context) schema.Schema {
 }
 
 type RepositoryWikiModel struct {
-	CloneUrl    types.String   `tfsdk:"clone_url"`
-	CreatedAt   types.String   `tfsdk:"created_at"`
-	CreatedBy   CreatedByValue `tfsdk:"created_by"`
-	DefaultPage types.String   `tfsdk:"default_page"`
-	Enabled     types.Bool     `tfsdk:"enabled"`
-	HeadSha     types.String   `tfsdk:"head_sha"`
-	IndexedAt   types.String   `tfsdk:"indexed_at"`
-	PageCount   types.Int64    `tfsdk:"page_count"`
-	RepoId      types.String   `tfsdk:"repo_id"`
-	ScopeId     types.String   `tfsdk:"scope_id"`
-	ScopeType   types.String   `tfsdk:"scope_type"`
-	Source      types.String   `tfsdk:"source"`
-	SourcePath  types.String   `tfsdk:"source_path"`
-	UpdatedAt   types.String   `tfsdk:"updated_at"`
-	WikiId      types.String   `tfsdk:"wiki_id"`
+	CloneUrl    types.String     `tfsdk:"clone_url"`
+	CreatedAt   types.String     `tfsdk:"created_at"`
+	CreatedBy   CreatedByValue   `tfsdk:"created_by"`
+	DefaultPage types.String     `tfsdk:"default_page"`
+	Enabled     types.Bool       `tfsdk:"enabled"`
+	HeadSha     types.String     `tfsdk:"head_sha"`
+	IndexedAt   types.String     `tfsdk:"indexed_at"`
+	PageCount   types.Int64      `tfsdk:"page_count"`
+	RepoId      types.String     `tfsdk:"repo_id"`
+	ScopeId     types.String     `tfsdk:"scope_id"`
+	ScopeType   types.String     `tfsdk:"scope_type"`
+	SiteBoundBy SiteBoundByValue `tfsdk:"site_bound_by"`
+	SiteId      types.String     `tfsdk:"site_id"`
+	Source      types.String     `tfsdk:"source"`
+	SourcePath  types.String     `tfsdk:"source_path"`
+	UpdatedAt   types.String     `tfsdk:"updated_at"`
+	WikiId      types.String     `tfsdk:"wiki_id"`
 }
 
 var _ basetypes.ObjectTypable = CreatedByType{}
@@ -1346,6 +1428,1176 @@ func (v ImportedValue) Type(ctx context.Context) attr.Type {
 }
 
 func (v ImportedValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"identity_id": basetypes.StringType{},
+		"login":       basetypes.StringType{},
+		"name":        basetypes.StringType{},
+		"profile_url": basetypes.StringType{},
+		"source_host": basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = SiteBoundByType{}
+
+type SiteBoundByType struct {
+	basetypes.ObjectType
+}
+
+func (t SiteBoundByType) Equal(o attr.Type) bool {
+	other, ok := o.(SiteBoundByType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t SiteBoundByType) String() string {
+	return "SiteBoundByType"
+}
+
+func (t SiteBoundByType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	avatarUrlAttribute, ok := attributes["avatar_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`avatar_url is missing from object`)
+
+		return nil, diags
+	}
+
+	avatarUrlVal, ok := avatarUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`avatar_url expected to be basetypes.StringValue, was: %T`, avatarUrlAttribute))
+	}
+
+	emailAttribute, ok := attributes["email"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`email is missing from object`)
+
+		return nil, diags
+	}
+
+	emailVal, ok := emailAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`email expected to be basetypes.StringValue, was: %T`, emailAttribute))
+	}
+
+	idAttribute, ok := attributes["id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`id is missing from object`)
+
+		return nil, diags
+	}
+
+	idVal, ok := idAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`id expected to be basetypes.StringValue, was: %T`, idAttribute))
+	}
+
+	kindAttribute, ok := attributes["kind"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kind is missing from object`)
+
+		return nil, diags
+	}
+
+	kindVal, ok := kindAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kind expected to be basetypes.StringValue, was: %T`, kindAttribute))
+	}
+
+	siteBoundByImportedAttribute, ok := attributes["site_bound_by_imported"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`site_bound_by_imported is missing from object`)
+
+		return nil, diags
+	}
+
+	siteBoundByImportedVal, ok := siteBoundByImportedAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`site_bound_by_imported expected to be basetypes.ObjectValue, was: %T`, siteBoundByImportedAttribute))
+	}
+
+	usernameAttribute, ok := attributes["username"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`username is missing from object`)
+
+		return nil, diags
+	}
+
+	usernameVal, ok := usernameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`username expected to be basetypes.StringValue, was: %T`, usernameAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return SiteBoundByValue{
+		AvatarUrl:           avatarUrlVal,
+		Email:               emailVal,
+		Id:                  idVal,
+		Kind:                kindVal,
+		SiteBoundByImported: siteBoundByImportedVal,
+		Username:            usernameVal,
+		state:               attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSiteBoundByValueNull() SiteBoundByValue {
+	return SiteBoundByValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewSiteBoundByValueUnknown() SiteBoundByValue {
+	return SiteBoundByValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewSiteBoundByValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (SiteBoundByValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing SiteBoundByValue Attribute Value",
+				"While creating a SiteBoundByValue value, a missing attribute value was detected. "+
+					"A SiteBoundByValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SiteBoundByValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid SiteBoundByValue Attribute Type",
+				"While creating a SiteBoundByValue value, an invalid attribute value was detected. "+
+					"A SiteBoundByValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SiteBoundByValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("SiteBoundByValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra SiteBoundByValue Attribute Value",
+				"While creating a SiteBoundByValue value, an extra attribute value was detected. "+
+					"A SiteBoundByValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra SiteBoundByValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	avatarUrlAttribute, ok := attributes["avatar_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`avatar_url is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	avatarUrlVal, ok := avatarUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`avatar_url expected to be basetypes.StringValue, was: %T`, avatarUrlAttribute))
+	}
+
+	emailAttribute, ok := attributes["email"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`email is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	emailVal, ok := emailAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`email expected to be basetypes.StringValue, was: %T`, emailAttribute))
+	}
+
+	idAttribute, ok := attributes["id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`id is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	idVal, ok := idAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`id expected to be basetypes.StringValue, was: %T`, idAttribute))
+	}
+
+	kindAttribute, ok := attributes["kind"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kind is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	kindVal, ok := kindAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kind expected to be basetypes.StringValue, was: %T`, kindAttribute))
+	}
+
+	siteBoundByImportedAttribute, ok := attributes["site_bound_by_imported"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`site_bound_by_imported is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	siteBoundByImportedVal, ok := siteBoundByImportedAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`site_bound_by_imported expected to be basetypes.ObjectValue, was: %T`, siteBoundByImportedAttribute))
+	}
+
+	usernameAttribute, ok := attributes["username"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`username is missing from object`)
+
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	usernameVal, ok := usernameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`username expected to be basetypes.StringValue, was: %T`, usernameAttribute))
+	}
+
+	if diags.HasError() {
+		return NewSiteBoundByValueUnknown(), diags
+	}
+
+	return SiteBoundByValue{
+		AvatarUrl:           avatarUrlVal,
+		Email:               emailVal,
+		Id:                  idVal,
+		Kind:                kindVal,
+		SiteBoundByImported: siteBoundByImportedVal,
+		Username:            usernameVal,
+		state:               attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSiteBoundByValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) SiteBoundByValue {
+	object, diags := NewSiteBoundByValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewSiteBoundByValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t SiteBoundByType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewSiteBoundByValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewSiteBoundByValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewSiteBoundByValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewSiteBoundByValueMust(SiteBoundByValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t SiteBoundByType) ValueType(ctx context.Context) attr.Value {
+	return SiteBoundByValue{}
+}
+
+var _ basetypes.ObjectValuable = SiteBoundByValue{}
+
+type SiteBoundByValue struct {
+	AvatarUrl           basetypes.StringValue `tfsdk:"avatar_url"`
+	Email               basetypes.StringValue `tfsdk:"email"`
+	Id                  basetypes.StringValue `tfsdk:"id"`
+	Kind                basetypes.StringValue `tfsdk:"kind"`
+	SiteBoundByImported basetypes.ObjectValue `tfsdk:"site_bound_by_imported"`
+	Username            basetypes.StringValue `tfsdk:"username"`
+	state               attr.ValueState
+}
+
+func (v SiteBoundByValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 6)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["avatar_url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["email"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["kind"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["site_bound_by_imported"] = basetypes.ObjectType{
+		AttrTypes: SiteBoundByImportedValue{}.AttributeTypes(ctx),
+	}.TerraformType(ctx)
+	attrTypes["username"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 6)
+
+		val, err = v.AvatarUrl.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["avatar_url"] = val
+
+		val, err = v.Email.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["email"] = val
+
+		val, err = v.Id.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["id"] = val
+
+		val, err = v.Kind.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["kind"] = val
+
+		val, err = v.SiteBoundByImported.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["site_bound_by_imported"] = val
+
+		val, err = v.Username.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["username"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v SiteBoundByValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v SiteBoundByValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v SiteBoundByValue) String() string {
+	return "SiteBoundByValue"
+}
+
+func (v SiteBoundByValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	var siteBoundByImported basetypes.ObjectValue
+
+	if v.SiteBoundByImported.IsNull() {
+		siteBoundByImported = types.ObjectNull(
+			SiteBoundByImportedValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if v.SiteBoundByImported.IsUnknown() {
+		siteBoundByImported = types.ObjectUnknown(
+			SiteBoundByImportedValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if !v.SiteBoundByImported.IsNull() && !v.SiteBoundByImported.IsUnknown() {
+		siteBoundByImported = types.ObjectValueMust(
+			SiteBoundByImportedValue{}.AttributeTypes(ctx),
+			v.SiteBoundByImported.Attributes(),
+		)
+	}
+
+	attributeTypes := map[string]attr.Type{
+		"avatar_url": basetypes.StringType{},
+		"email":      basetypes.StringType{},
+		"id":         basetypes.StringType{},
+		"kind":       basetypes.StringType{},
+		"site_bound_by_imported": basetypes.ObjectType{
+			AttrTypes: SiteBoundByImportedValue{}.AttributeTypes(ctx),
+		},
+		"username": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"avatar_url":             v.AvatarUrl,
+			"email":                  v.Email,
+			"id":                     v.Id,
+			"kind":                   v.Kind,
+			"site_bound_by_imported": siteBoundByImported,
+			"username":               v.Username,
+		})
+
+	return objVal, diags
+}
+
+func (v SiteBoundByValue) Equal(o attr.Value) bool {
+	other, ok := o.(SiteBoundByValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.AvatarUrl.Equal(other.AvatarUrl) {
+		return false
+	}
+
+	if !v.Email.Equal(other.Email) {
+		return false
+	}
+
+	if !v.Id.Equal(other.Id) {
+		return false
+	}
+
+	if !v.Kind.Equal(other.Kind) {
+		return false
+	}
+
+	if !v.SiteBoundByImported.Equal(other.SiteBoundByImported) {
+		return false
+	}
+
+	if !v.Username.Equal(other.Username) {
+		return false
+	}
+
+	return true
+}
+
+func (v SiteBoundByValue) Type(ctx context.Context) attr.Type {
+	return SiteBoundByType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v SiteBoundByValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"avatar_url": basetypes.StringType{},
+		"email":      basetypes.StringType{},
+		"id":         basetypes.StringType{},
+		"kind":       basetypes.StringType{},
+		"site_bound_by_imported": basetypes.ObjectType{
+			AttrTypes: SiteBoundByImportedValue{}.AttributeTypes(ctx),
+		},
+		"username": basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = SiteBoundByImportedType{}
+
+type SiteBoundByImportedType struct {
+	basetypes.ObjectType
+}
+
+func (t SiteBoundByImportedType) Equal(o attr.Type) bool {
+	other, ok := o.(SiteBoundByImportedType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t SiteBoundByImportedType) String() string {
+	return "SiteBoundByImportedType"
+}
+
+func (t SiteBoundByImportedType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	identityIdAttribute, ok := attributes["identity_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`identity_id is missing from object`)
+
+		return nil, diags
+	}
+
+	identityIdVal, ok := identityIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	loginAttribute, ok := attributes["login"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`login is missing from object`)
+
+		return nil, diags
+	}
+
+	loginVal, ok := loginAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
+	}
+
+	nameAttribute, ok := attributes["name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`name is missing from object`)
+
+		return nil, diags
+	}
+
+	nameVal, ok := nameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
+	}
+
+	profileUrlAttribute, ok := attributes["profile_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`profile_url is missing from object`)
+
+		return nil, diags
+	}
+
+	profileUrlVal, ok := profileUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	sourceHostAttribute, ok := attributes["source_host"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_host is missing from object`)
+
+		return nil, diags
+	}
+
+	sourceHostVal, ok := sourceHostAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_host expected to be basetypes.StringValue, was: %T`, sourceHostAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return SiteBoundByImportedValue{
+		IdentityId: identityIdVal,
+		Login:      loginVal,
+		Name:       nameVal,
+		ProfileUrl: profileUrlVal,
+		SourceHost: sourceHostVal,
+		state:      attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSiteBoundByImportedValueNull() SiteBoundByImportedValue {
+	return SiteBoundByImportedValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewSiteBoundByImportedValueUnknown() SiteBoundByImportedValue {
+	return SiteBoundByImportedValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewSiteBoundByImportedValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (SiteBoundByImportedValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing SiteBoundByImportedValue Attribute Value",
+				"While creating a SiteBoundByImportedValue value, a missing attribute value was detected. "+
+					"A SiteBoundByImportedValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SiteBoundByImportedValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid SiteBoundByImportedValue Attribute Type",
+				"While creating a SiteBoundByImportedValue value, an invalid attribute value was detected. "+
+					"A SiteBoundByImportedValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SiteBoundByImportedValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("SiteBoundByImportedValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra SiteBoundByImportedValue Attribute Value",
+				"While creating a SiteBoundByImportedValue value, an extra attribute value was detected. "+
+					"A SiteBoundByImportedValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra SiteBoundByImportedValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	identityIdAttribute, ok := attributes["identity_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`identity_id is missing from object`)
+
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	identityIdVal, ok := identityIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	loginAttribute, ok := attributes["login"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`login is missing from object`)
+
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	loginVal, ok := loginAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
+	}
+
+	nameAttribute, ok := attributes["name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`name is missing from object`)
+
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	nameVal, ok := nameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
+	}
+
+	profileUrlAttribute, ok := attributes["profile_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`profile_url is missing from object`)
+
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	profileUrlVal, ok := profileUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	sourceHostAttribute, ok := attributes["source_host"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_host is missing from object`)
+
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	sourceHostVal, ok := sourceHostAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_host expected to be basetypes.StringValue, was: %T`, sourceHostAttribute))
+	}
+
+	if diags.HasError() {
+		return NewSiteBoundByImportedValueUnknown(), diags
+	}
+
+	return SiteBoundByImportedValue{
+		IdentityId: identityIdVal,
+		Login:      loginVal,
+		Name:       nameVal,
+		ProfileUrl: profileUrlVal,
+		SourceHost: sourceHostVal,
+		state:      attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSiteBoundByImportedValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) SiteBoundByImportedValue {
+	object, diags := NewSiteBoundByImportedValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewSiteBoundByImportedValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t SiteBoundByImportedType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewSiteBoundByImportedValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewSiteBoundByImportedValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewSiteBoundByImportedValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewSiteBoundByImportedValueMust(SiteBoundByImportedValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t SiteBoundByImportedType) ValueType(ctx context.Context) attr.Value {
+	return SiteBoundByImportedValue{}
+}
+
+var _ basetypes.ObjectValuable = SiteBoundByImportedValue{}
+
+type SiteBoundByImportedValue struct {
+	IdentityId basetypes.StringValue `tfsdk:"identity_id"`
+	Login      basetypes.StringValue `tfsdk:"login"`
+	Name       basetypes.StringValue `tfsdk:"name"`
+	ProfileUrl basetypes.StringValue `tfsdk:"profile_url"`
+	SourceHost basetypes.StringValue `tfsdk:"source_host"`
+	state      attr.ValueState
+}
+
+func (v SiteBoundByImportedValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 5)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["identity_id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["login"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["name"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["profile_url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["source_host"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 5)
+
+		val, err = v.IdentityId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["identity_id"] = val
+
+		val, err = v.Login.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["login"] = val
+
+		val, err = v.Name.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["name"] = val
+
+		val, err = v.ProfileUrl.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["profile_url"] = val
+
+		val, err = v.SourceHost.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["source_host"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v SiteBoundByImportedValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v SiteBoundByImportedValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v SiteBoundByImportedValue) String() string {
+	return "SiteBoundByImportedValue"
+}
+
+func (v SiteBoundByImportedValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributeTypes := map[string]attr.Type{
+		"identity_id": basetypes.StringType{},
+		"login":       basetypes.StringType{},
+		"name":        basetypes.StringType{},
+		"profile_url": basetypes.StringType{},
+		"source_host": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"identity_id": v.IdentityId,
+			"login":       v.Login,
+			"name":        v.Name,
+			"profile_url": v.ProfileUrl,
+			"source_host": v.SourceHost,
+		})
+
+	return objVal, diags
+}
+
+func (v SiteBoundByImportedValue) Equal(o attr.Value) bool {
+	other, ok := o.(SiteBoundByImportedValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.IdentityId.Equal(other.IdentityId) {
+		return false
+	}
+
+	if !v.Login.Equal(other.Login) {
+		return false
+	}
+
+	if !v.Name.Equal(other.Name) {
+		return false
+	}
+
+	if !v.ProfileUrl.Equal(other.ProfileUrl) {
+		return false
+	}
+
+	if !v.SourceHost.Equal(other.SourceHost) {
+		return false
+	}
+
+	return true
+}
+
+func (v SiteBoundByImportedValue) Type(ctx context.Context) attr.Type {
+	return SiteBoundByImportedType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v SiteBoundByImportedValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
 		"identity_id": basetypes.StringType{},
 		"login":       basetypes.StringType{},

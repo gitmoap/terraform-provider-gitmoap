@@ -41,6 +41,7 @@ resource "gitmoap_repository_wiki" "api" {
 - `default_page` (String)
 - `enabled` (Boolean) Whether the wiki is on. **A disabled wiki is `false` here, never a `404`**: whether a wiki
 exists is not a secret, and only its contents are.
+- `site_id` (String) A Pages site's id: one website published from a repository or a group.
 - `source` (String) Where a wiki's pages come from.
 - `source_path` (String)
 
@@ -56,6 +57,8 @@ client needs to draw and link them, so a page of records names its actors withou
 - `page_count` (Number) How many pages the wiki has.
 - `scope_id` (String)
 - `scope_type` (String)
+- `site_bound_by` (Attributes) Who did something — a person, a service account or an AI organization's agent — with what a
+client needs to draw and link them, so a page of records names its actors without a lookup each. (see [below for nested schema](#nestedatt--site_bound_by))
 - `updated_at` (String)
 - `wiki_id` (String)
 
@@ -64,10 +67,14 @@ client needs to draw and link them, so a page of records names its actors withou
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
@@ -81,6 +88,43 @@ digits, a shape no open account may take, with an address under `.invalid`.
 
 <a id="nestedatt--created_by--imported"></a>
 ### Nested Schema for `created_by.imported`
+
+Read-Only:
+
+- `identity_id` (String) The outside author's id among the organization's imported identities.
+- `login` (String) Their login on that host.
+- `name` (String) Their name on that host, when it gave one.
+- `profile_url` (String) Their profile's address on that host, when it gave one.
+- `source_host` (String) The host they wrote on, such as `github.com`.
+
+
+
+<a id="nestedatt--site_bound_by"></a>
+### Nested Schema for `site_bound_by`
+
+Read-Only:
+
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
+- `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
+commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
+- `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
+a redacted actor and on an outside author (`imported`).
+- `kind` (String) A person, a service account or an AI organization's agent — which of the three a principal is,
+and so which page it links to: a person's profile, a service account's page or an agent's page.
+- `site_bound_by_imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
+brought — and whom nobody here is linked to yet. (see [below for nested schema](#nestedatt--site_bound_by--site_bound_by_imported))
+- `username` (String) The name to show: a person's or service account's username, or an agent's handle (which
+always ends in `-ai`). `deleted-user` when the actor no longer resolves, `redacted` when the
+caller may not see who it was. A closed account whose work stays is `closed-` and twelve hex
+digits, a shape no open account may take, with an address under `.invalid`.
+
+<a id="nestedatt--site_bound_by--site_bound_by_imported"></a>
+### Nested Schema for `site_bound_by.site_bound_by_imported`
 
 Read-Only:
 

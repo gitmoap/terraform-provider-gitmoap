@@ -30,6 +30,22 @@ func RepositoryMrSettingsResourceSchema(ctx context.Context) schema.Schema {
 				Optional: true,
 				Computed: true,
 			},
+			"findings_merge_threshold": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				Description:         "Which findings a change introduces hold its merge: `off` (none), `critical`, `high`, `medium` or `low` (that severity and above, an ungraded finding counted as high), or `any` (every one).",
+				MarkdownDescription: "Which findings a change introduces hold its merge: `off` (none), `critical`, `high`, `medium` or `low` (that severity and above, an ungraded finding counted as high), or `any` (every one).",
+				Validators: []validator.String{
+					stringvalidator.OneOf(
+						"off",
+						"critical",
+						"high",
+						"medium",
+						"low",
+						"any",
+					),
+				},
+			},
 			"merge_method": schema.StringAttribute{
 				Optional: true,
 				Computed: true,
@@ -111,6 +127,7 @@ type RepositoryMrSettingsModel struct {
 	AllowMergeWithoutPipeline types.Bool   `tfsdk:"allow_merge_without_pipeline"`
 	BlockOnRejection          types.Bool   `tfsdk:"block_on_rejection"`
 	DeleteSourceBranchDefault types.Bool   `tfsdk:"delete_source_branch_default"`
+	FindingsMergeThreshold    types.String `tfsdk:"findings_merge_threshold"`
 	MergeMethod               types.String `tfsdk:"merge_method"`
 	OverrideGroupSettings     types.Bool   `tfsdk:"override_group_settings"`
 	RepoId                    types.String `tfsdk:"repo_id"`

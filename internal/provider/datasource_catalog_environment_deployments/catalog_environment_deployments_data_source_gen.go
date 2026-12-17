@@ -52,6 +52,16 @@ func CatalogEnvironmentDeploymentsDataSourceSchema(ctx context.Context) schema.S
 							Description:         "Where a deployment is in its life. It starts `requested`; waits as `awaiting_approval` when the\nenvironment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,\n`failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to\nskip. A successful deployment becomes `superseded` when a later one replaces it.",
 							MarkdownDescription: "Where a deployment is in its life. It starts `requested`; waits as `awaiting_approval` when the\nenvironment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,\n`failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to\nskip. A successful deployment becomes `superseded` when a later one replaces it.",
 						},
+						"url": schema.StringAttribute{
+							Computed:            true,
+							Description:         "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+							MarkdownDescription: "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+						},
+						"version": schema.StringAttribute{
+							Computed:            true,
+							Description:         "What a deployment shipped: 1 to 128 printable characters.",
+							MarkdownDescription: "What a deployment shipped: 1 to 128 printable characters.",
+						},
 					},
 					CustomType: ItemsType{
 						ObjectType: types.ObjectType{
@@ -241,6 +251,42 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`status expected to be basetypes.StringValue, was: %T`, statusAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return nil, diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return nil, diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return nil, diags
 	}
@@ -254,6 +300,8 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		RepositoryId:  repositoryIdVal,
 		ServiceId:     serviceIdVal,
 		Status:        statusVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -465,6 +513,42 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`status expected to be basetypes.StringValue, was: %T`, statusAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return NewItemsValueUnknown(), diags
 	}
@@ -478,6 +562,8 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		RepositoryId:  repositoryIdVal,
 		ServiceId:     serviceIdVal,
 		Status:        statusVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -558,11 +644,13 @@ type ItemsValue struct {
 	RepositoryId  basetypes.StringValue `tfsdk:"repository_id"`
 	ServiceId     basetypes.StringValue `tfsdk:"service_id"`
 	Status        basetypes.StringValue `tfsdk:"status"`
+	Url           basetypes.StringValue `tfsdk:"url"`
+	Version       basetypes.StringValue `tfsdk:"version"`
 	state         attr.ValueState
 }
 
 func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 8)
+	attrTypes := make(map[string]tftypes.Type, 10)
 
 	var val tftypes.Value
 	var err error
@@ -575,12 +663,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 	attrTypes["repository_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["service_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["status"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["version"] = basetypes.StringType{}.TerraformType(ctx)
 
 	objectType := tftypes.Object{AttributeTypes: attrTypes}
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 8)
+		vals := make(map[string]tftypes.Value, 10)
 
 		val, err = v.CommitSha.ToTerraformValue(ctx)
 
@@ -646,6 +736,22 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 		vals["status"] = val
 
+		val, err = v.Url.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["url"] = val
+
+		val, err = v.Version.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["version"] = val
+
 		if err := tftypes.ValidateValue(objectType, vals); err != nil {
 			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
 		}
@@ -684,6 +790,8 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 		"repository_id":   basetypes.StringType{},
 		"service_id":      basetypes.StringType{},
 		"status":          basetypes.StringType{},
+		"url":             basetypes.StringType{},
+		"version":         basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -705,6 +813,8 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"repository_id":   v.RepositoryId,
 			"service_id":      v.ServiceId,
 			"status":          v.Status,
+			"url":             v.Url,
+			"version":         v.Version,
 		})
 
 	return objVal, diags
@@ -757,6 +867,14 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.Url.Equal(other.Url) {
+		return false
+	}
+
+	if !v.Version.Equal(other.Version) {
+		return false
+	}
+
 	return true
 }
 
@@ -778,5 +896,7 @@ func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 		"repository_id":   basetypes.StringType{},
 		"service_id":      basetypes.StringType{},
 		"status":          basetypes.StringType{},
+		"url":             basetypes.StringType{},
+		"version":         basetypes.StringType{},
 	}
 }

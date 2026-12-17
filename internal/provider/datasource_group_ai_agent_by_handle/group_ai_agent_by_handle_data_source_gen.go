@@ -23,8 +23,8 @@ func GroupAiAgentByHandleDataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"avatar_url": schema.StringAttribute{
 				Computed:            true,
-				Description:         "Its picture, `{avatar base}/agents/{agent_id}`, where the deployment stores pictures.\nNothing is served there until someone uploads one, and a client then draws the agent glyph.",
-				MarkdownDescription: "Its picture, `{avatar base}/agents/{agent_id}`, where the deployment stores pictures.\nNothing is served there until someone uploads one, and a client then draws the agent glyph.",
+				Description:         "Its picture's URL, when someone has given it one; absent otherwise, and a client then draws\nthe agent glyph.",
+				MarkdownDescription: "Its picture's URL, when someone has given it one; absent otherwise, and a client then draws\nthe agent glyph.",
 			},
 			"created_at": schema.StringAttribute{
 				Computed:            true,

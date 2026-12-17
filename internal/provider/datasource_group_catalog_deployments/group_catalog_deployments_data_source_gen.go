@@ -71,7 +71,9 @@ func GroupCatalogDeploymentsDataSourceSchema(ctx context.Context) schema.Schema 
 							MarkdownDescription: "What kind of environment this is, whatever it is called: `development`, `testing`, `staging`\nor `production`. A `production` environment is protected by default.",
 						},
 						"url": schema.StringAttribute{
-							Computed: true,
+							Computed:            true,
+							Description:         "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+							MarkdownDescription: "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
 						},
 					},
 					CustomType: EnvironmentsType{
@@ -126,6 +128,16 @@ func GroupCatalogDeploymentsDataSourceSchema(ctx context.Context) schema.Schema 
 												Description:         "Where a deployment is in its life. It starts `requested`; waits as `awaiting_approval` when the\nenvironment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,\n`failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to\nskip. A successful deployment becomes `superseded` when a later one replaces it.",
 												MarkdownDescription: "Where a deployment is in its life. It starts `requested`; waits as `awaiting_approval` when the\nenvironment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,\n`failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to\nskip. A successful deployment becomes `superseded` when a later one replaces it.",
 											},
+											"url": schema.StringAttribute{
+												Computed:            true,
+												Description:         "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+												MarkdownDescription: "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+											},
+											"version": schema.StringAttribute{
+												Computed:            true,
+												Description:         "What a deployment shipped: 1 to 128 printable characters.",
+												MarkdownDescription: "What a deployment shipped: 1 to 128 printable characters.",
+											},
 										},
 										CustomType: DeploymentType{
 											ObjectType: types.ObjectType{
@@ -178,13 +190,13 @@ func GroupCatalogDeploymentsDataSourceSchema(ctx context.Context) schema.Schema 
 											Attributes: map[string]schema.Attribute{
 												"avatar_url": schema.StringAttribute{
 													Computed:            true,
-													Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-													MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+													Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+													MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 												},
 												"email": schema.StringAttribute{
 													Computed:            true,
-													Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-													MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+													Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+													MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 												},
 												"id": schema.StringAttribute{
 													Computed:            true,
@@ -2481,6 +2493,42 @@ func (t DeploymentType) ValueFromObject(ctx context.Context, in basetypes.Object
 			fmt.Sprintf(`status expected to be basetypes.StringValue, was: %T`, statusAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return nil, diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return nil, diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return nil, diags
 	}
@@ -2494,6 +2542,8 @@ func (t DeploymentType) ValueFromObject(ctx context.Context, in basetypes.Object
 		RepositoryId:  repositoryIdVal,
 		ServiceId:     serviceIdVal,
 		Status:        statusVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -2705,6 +2755,42 @@ func NewDeploymentValue(attributeTypes map[string]attr.Type, attributes map[stri
 			fmt.Sprintf(`status expected to be basetypes.StringValue, was: %T`, statusAttribute))
 	}
 
+	urlAttribute, ok := attributes["url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`url is missing from object`)
+
+		return NewDeploymentValueUnknown(), diags
+	}
+
+	urlVal, ok := urlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`url expected to be basetypes.StringValue, was: %T`, urlAttribute))
+	}
+
+	versionAttribute, ok := attributes["version"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`version is missing from object`)
+
+		return NewDeploymentValueUnknown(), diags
+	}
+
+	versionVal, ok := versionAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`version expected to be basetypes.StringValue, was: %T`, versionAttribute))
+	}
+
 	if diags.HasError() {
 		return NewDeploymentValueUnknown(), diags
 	}
@@ -2718,6 +2804,8 @@ func NewDeploymentValue(attributeTypes map[string]attr.Type, attributes map[stri
 		RepositoryId:  repositoryIdVal,
 		ServiceId:     serviceIdVal,
 		Status:        statusVal,
+		Url:           urlVal,
+		Version:       versionVal,
 		state:         attr.ValueStateKnown,
 	}, diags
 }
@@ -2798,11 +2886,13 @@ type DeploymentValue struct {
 	RepositoryId  basetypes.StringValue `tfsdk:"repository_id"`
 	ServiceId     basetypes.StringValue `tfsdk:"service_id"`
 	Status        basetypes.StringValue `tfsdk:"status"`
+	Url           basetypes.StringValue `tfsdk:"url"`
+	Version       basetypes.StringValue `tfsdk:"version"`
 	state         attr.ValueState
 }
 
 func (v DeploymentValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 8)
+	attrTypes := make(map[string]tftypes.Type, 10)
 
 	var val tftypes.Value
 	var err error
@@ -2815,12 +2905,14 @@ func (v DeploymentValue) ToTerraformValue(ctx context.Context) (tftypes.Value, e
 	attrTypes["repository_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["service_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["status"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["version"] = basetypes.StringType{}.TerraformType(ctx)
 
 	objectType := tftypes.Object{AttributeTypes: attrTypes}
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 8)
+		vals := make(map[string]tftypes.Value, 10)
 
 		val, err = v.CommitSha.ToTerraformValue(ctx)
 
@@ -2886,6 +2978,22 @@ func (v DeploymentValue) ToTerraformValue(ctx context.Context) (tftypes.Value, e
 
 		vals["status"] = val
 
+		val, err = v.Url.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["url"] = val
+
+		val, err = v.Version.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["version"] = val
+
 		if err := tftypes.ValidateValue(objectType, vals); err != nil {
 			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
 		}
@@ -2924,6 +3032,8 @@ func (v DeploymentValue) ToObjectValue(ctx context.Context) (basetypes.ObjectVal
 		"repository_id":   basetypes.StringType{},
 		"service_id":      basetypes.StringType{},
 		"status":          basetypes.StringType{},
+		"url":             basetypes.StringType{},
+		"version":         basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -2945,6 +3055,8 @@ func (v DeploymentValue) ToObjectValue(ctx context.Context) (basetypes.ObjectVal
 			"repository_id":   v.RepositoryId,
 			"service_id":      v.ServiceId,
 			"status":          v.Status,
+			"url":             v.Url,
+			"version":         v.Version,
 		})
 
 	return objVal, diags
@@ -2997,6 +3109,14 @@ func (v DeploymentValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.Url.Equal(other.Url) {
+		return false
+	}
+
+	if !v.Version.Equal(other.Version) {
+		return false
+	}
+
 	return true
 }
 
@@ -3018,6 +3138,8 @@ func (v DeploymentValue) AttributeTypes(ctx context.Context) map[string]attr.Typ
 		"repository_id":   basetypes.StringType{},
 		"service_id":      basetypes.StringType{},
 		"status":          basetypes.StringType{},
+		"url":             basetypes.StringType{},
+		"version":         basetypes.StringType{},
 	}
 }
 

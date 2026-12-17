@@ -50,7 +50,7 @@ which refs may deploy, and which groups and repositories may use it. Approvers a
 the approval is given, so a change in who belongs to a team applies at once. (see [below for nested schema](#nestedatt--protection))
 - `tier` (String) What kind of environment this is, whatever it is called: `development`, `testing`, `staging`
 or `production`. A `production` environment is protected by default.
-- `url` (String)
+- `url` (String) The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.
 
 ### Read-Only
 
@@ -155,10 +155,14 @@ Optional:
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import

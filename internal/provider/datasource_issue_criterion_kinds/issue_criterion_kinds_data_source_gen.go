@@ -101,16 +101,16 @@ func IssueCriterionKindsDataSourceSchema(ctx context.Context) schema.Schema {
 						},
 						"kind": schema.StringAttribute{
 							Computed:            true,
-							Description:         "A kind of acceptance criterion. `Manual` is a human-ticked checkbox (no binding); the\nrest bind to a predicate the platform evaluates from pipeline evidence.",
-							MarkdownDescription: "A kind of acceptance criterion. `Manual` is a human-ticked checkbox (no binding); the\nrest bind to a predicate the platform evaluates from pipeline evidence.",
+							Description:         "A kind of acceptance criterion. `Manual` is a human-ticked checkbox (no binding); the\nrest bind to a predicate the platform evaluates — from pipeline evidence, from a\nservice-catalog check, or from a scanner's finding.",
+							MarkdownDescription: "A kind of acceptance criterion. `Manual` is a human-ticked checkbox (no binding); the\nrest bind to a predicate the platform evaluates — from pipeline evidence, from a\nservice-catalog check, or from a scanner's finding.",
 						},
 						"label": schema.StringAttribute{
 							Computed: true,
 						},
 						"proved_by": schema.StringAttribute{
 							Computed:            true,
-							Description:         "What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check.",
-							MarkdownDescription: "What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check.",
+							Description:         "What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check. `findings`: a scanner's finding, fixed or dismissed.",
+							MarkdownDescription: "What proves a criterion of this kind. `person`: someone ticks it. `step_outcome`: whether a pipeline step succeeds, which needs nothing more than the step. `test_reports`: a test report a step writes — JUnit XML, TRX, cargo-nextest JSON, go test -json or CTRF. `coverage_reports`: each file's coverage — an LCOV, Cobertura or Go coverage report, or coverage written as gitmoap.evidence/v1. `measurements`: a measurement a step writes as gitmoap.evidence/v1. `scorecard`: a service-catalog check. `findings`: a scanner's finding, fixed or dismissed.",
 						},
 					},
 					CustomType: KindsType{
@@ -122,8 +122,8 @@ func IssueCriterionKindsDataSourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 		},
-		Description:         "The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — manual, test, metric, coverage, node and scorecard_check, which is filed automatically and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it. The token needs issue:read.",
-		MarkdownDescription: "The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — `manual`, `test`, `metric`, `coverage`, `node` and `scorecard_check`, which is filed automatically and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.\n\nThe token needs `issue:read`.",
+		Description:         "The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — manual, test, metric, coverage, node, and scorecard_check and finding, which the platform adds itself and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it. The token needs issue:read.",
+		MarkdownDescription: "The catalogue of acceptance-criterion kinds and their argument field schemas. Lists every kind of acceptance criterion — `manual`, `test`, `metric`, `coverage`, `node`, and `scorecard_check` and `finding`, which the platform adds itself and cannot be authored — each with a label, help text, its typed argument fields and a JSON Schema for them, enough to build one authoring form per kind. The catalogue is the same for everyone, and any signed-in caller may read it.\n\nThe token needs `issue:read`.",
 	}
 }
 

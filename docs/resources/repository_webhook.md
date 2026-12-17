@@ -2,13 +2,13 @@
 page_title: "gitmoap_repository_webhook Resource - gitmoap"
 subcategory: ""
 description: |-
-  Registers an HTTPS endpoint that receives a signed JSON POST for each event type you subscribe to: push, merge_request, issue or access. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the X-Gitmoap-Signature-256 header; the secret is never shown again. The webhook starts active unless you say otherwise, and a repository holds a limited number of webhooks, set by its plan. Maintainers and above.
+  Registers an HTTPS endpoint that receives a signed JSON POST for each event type you subscribe to: push, tag_push, merge_request, issue, access, fork or findings; subscribing to findings needs read access to the repository's findings. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the X-Gitmoap-Signature-256 header; the secret is never shown again. The webhook starts active unless you say otherwise, and a repository holds a limited number of webhooks, set by its plan. Maintainers and above.
   The token needs webhook:manage and webhook:read.
 ---
 
 # gitmoap_repository_webhook (Resource)
 
-Registers an HTTPS endpoint that receives a signed JSON `POST` for each event type you subscribe to: `push`, `merge_request`, `issue` or `access`. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the `X-Gitmoap-Signature-256` header; the secret is never shown again. The webhook starts active unless you say otherwise, and a repository holds a limited number of webhooks, set by its plan. Maintainers and above.
+Registers an HTTPS endpoint that receives a signed JSON `POST` for each event type you subscribe to: `push`, `tag_push`, `merge_request`, `issue`, `access`, `fork` or `findings`; subscribing to `findings` needs read access to the repository's findings. Every delivery carries an HMAC-SHA256 of its body, computed with the secret you supply, in the `X-Gitmoap-Signature-256` header; the secret is never shown again. The webhook starts active unless you say otherwise, and a repository holds a limited number of webhooks, set by its plan. Maintainers and above.
 
 The token needs `webhook:manage` and `webhook:read`.
 
@@ -119,10 +119,14 @@ client needs to draw and link them, so a page of records names its actors withou
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import

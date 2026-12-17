@@ -29,3 +29,13 @@ resource "gitmoap_repository" "demo" {
   visibility       = "private"
   purge_on_destroy = true
 }
+
+# A golden path: everyone who can read it can start a new repository from it, which begins with its
+# files. Only an update makes a repository a template, so the provider creates it, then updates it.
+resource "gitmoap_repository" "service_template" {
+  group_id        = data.gitmoap_group_by_path.platform.group_id
+  repository_name = "service-template"
+  description     = "Start a new service here"
+  visibility      = "internal"
+  template        = true
+}

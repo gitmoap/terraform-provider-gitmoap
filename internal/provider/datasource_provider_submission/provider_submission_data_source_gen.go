@@ -229,6 +229,12 @@ func ProviderSubmissionDataSourceSchema(ctx context.Context) schema.Schema {
 								"requires_docker": schema.BoolAttribute{
 									Computed: true,
 								},
+								"run_token_scopes": schema.ListAttribute{
+									ElementType:         types.StringType,
+									Computed:            true,
+									Description:         "The scopes of the short-lived token a step of this capability receives to publish to\nGitmoap itself, when the step is bound to an environment that requires approval or limits\nwhich refs deploy to it. Empty for most capabilities, which receive no such token.",
+									MarkdownDescription: "The scopes of the short-lived token a step of this capability receives to publish to\nGitmoap itself, when the step is bound to an environment that requires approval or limits\nwhich refs deploy to it. Empty for most capabilities, which receive no such token.",
+								},
 								"source_image_ref": schema.StringAttribute{
 									Computed:            true,
 									Description:         "For a verified provider, the image's location in its publisher's registry before gitmoap\ncopied it. Absent for providers gitmoap builds itself.",
@@ -367,13 +373,13 @@ func ProviderSubmissionDataSourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -474,13 +480,13 @@ func ProviderSubmissionDataSourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -2806,6 +2812,24 @@ func (t ManifestCapabilitiesType) ValueFromObject(ctx context.Context, in basety
 			fmt.Sprintf(`requires_docker expected to be basetypes.BoolValue, was: %T`, requiresDockerAttribute))
 	}
 
+	runTokenScopesAttribute, ok := attributes["run_token_scopes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`run_token_scopes is missing from object`)
+
+		return nil, diags
+	}
+
+	runTokenScopesVal, ok := runTokenScopesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`run_token_scopes expected to be basetypes.ListValue, was: %T`, runTokenScopesAttribute))
+	}
+
 	sourceImageRefAttribute, ok := attributes["source_image_ref"]
 
 	if !ok {
@@ -2860,6 +2884,7 @@ func (t ManifestCapabilitiesType) ValueFromObject(ctx context.Context, in basety
 		Name:                  nameVal,
 		Outputs:               outputsVal,
 		RequiresDocker:        requiresDockerVal,
+		RunTokenScopes:        runTokenScopesVal,
 		SourceImageRef:        sourceImageRefVal,
 		StageType:             stageTypeVal,
 		state:                 attr.ValueStateKnown,
@@ -3163,6 +3188,24 @@ func NewManifestCapabilitiesValue(attributeTypes map[string]attr.Type, attribute
 			fmt.Sprintf(`requires_docker expected to be basetypes.BoolValue, was: %T`, requiresDockerAttribute))
 	}
 
+	runTokenScopesAttribute, ok := attributes["run_token_scopes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`run_token_scopes is missing from object`)
+
+		return NewManifestCapabilitiesValueUnknown(), diags
+	}
+
+	runTokenScopesVal, ok := runTokenScopesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`run_token_scopes expected to be basetypes.ListValue, was: %T`, runTokenScopesAttribute))
+	}
+
 	sourceImageRefAttribute, ok := attributes["source_image_ref"]
 
 	if !ok {
@@ -3217,6 +3260,7 @@ func NewManifestCapabilitiesValue(attributeTypes map[string]attr.Type, attribute
 		Name:                  nameVal,
 		Outputs:               outputsVal,
 		RequiresDocker:        requiresDockerVal,
+		RunTokenScopes:        runTokenScopesVal,
 		SourceImageRef:        sourceImageRefVal,
 		StageType:             stageTypeVal,
 		state:                 attr.ValueStateKnown,
@@ -3304,13 +3348,14 @@ type ManifestCapabilitiesValue struct {
 	Name                  basetypes.StringValue `tfsdk:"name"`
 	Outputs               basetypes.ListValue   `tfsdk:"outputs"`
 	RequiresDocker        basetypes.BoolValue   `tfsdk:"requires_docker"`
+	RunTokenScopes        basetypes.ListValue   `tfsdk:"run_token_scopes"`
 	SourceImageRef        basetypes.StringValue `tfsdk:"source_image_ref"`
 	StageType             basetypes.StringValue `tfsdk:"stage_type"`
 	state                 attr.ValueState
 }
 
 func (v ManifestCapabilitiesValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 15)
+	attrTypes := make(map[string]tftypes.Type, 16)
 
 	var val tftypes.Value
 	var err error
@@ -3336,6 +3381,9 @@ func (v ManifestCapabilitiesValue) ToTerraformValue(ctx context.Context) (tftype
 		ElemType: OutputsValue{}.Type(ctx),
 	}.TerraformType(ctx)
 	attrTypes["requires_docker"] = basetypes.BoolType{}.TerraformType(ctx)
+	attrTypes["run_token_scopes"] = basetypes.ListType{
+		ElemType: types.StringType,
+	}.TerraformType(ctx)
 	attrTypes["source_image_ref"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["stage_type"] = basetypes.StringType{}.TerraformType(ctx)
 
@@ -3343,7 +3391,7 @@ func (v ManifestCapabilitiesValue) ToTerraformValue(ctx context.Context) (tftype
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 15)
+		vals := make(map[string]tftypes.Value, 16)
 
 		val, err = v.Bindable.ToTerraformValue(ctx)
 
@@ -3448,6 +3496,14 @@ func (v ManifestCapabilitiesValue) ToTerraformValue(ctx context.Context) (tftype
 		}
 
 		vals["requires_docker"] = val
+
+		val, err = v.RunTokenScopes.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["run_token_scopes"] = val
 
 		val, err = v.SourceImageRef.ToTerraformValue(ctx)
 
@@ -3615,7 +3671,53 @@ func (v ManifestCapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes
 			"outputs": basetypes.ListType{
 				ElemType: OutputsValue{}.Type(ctx),
 			},
-			"requires_docker":  basetypes.BoolType{},
+			"requires_docker": basetypes.BoolType{},
+			"run_token_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"source_image_ref": basetypes.StringType{},
+			"stage_type":       basetypes.StringType{},
+		}), diags
+	}
+
+	var runTokenScopesVal basetypes.ListValue
+	switch {
+	case v.RunTokenScopes.IsUnknown():
+		runTokenScopesVal = types.ListUnknown(types.StringType)
+	case v.RunTokenScopes.IsNull():
+		runTokenScopesVal = types.ListNull(types.StringType)
+	default:
+		var d diag.Diagnostics
+		runTokenScopesVal, d = types.ListValue(types.StringType, v.RunTokenScopes.Elements())
+		diags.Append(d...)
+	}
+
+	if diags.HasError() {
+		return types.ObjectUnknown(map[string]attr.Type{
+			"bindable": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"cache_enabled":           basetypes.BoolType{},
+			"capability_id":           basetypes.StringType{},
+			"config_schema":           basetypes.StringType{},
+			"default_timeout_seconds": basetypes.Int64Type{},
+			"description":             basetypes.StringType{},
+			"image_digest":            basetypes.StringType{},
+			"image_uri":               basetypes.StringType{},
+			"input_groups": basetypes.ListType{
+				ElemType: InputGroupsValue{}.Type(ctx),
+			},
+			"inputs": basetypes.ListType{
+				ElemType: InputsValue{}.Type(ctx),
+			},
+			"name": basetypes.StringType{},
+			"outputs": basetypes.ListType{
+				ElemType: OutputsValue{}.Type(ctx),
+			},
+			"requires_docker": basetypes.BoolType{},
+			"run_token_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"source_image_ref": basetypes.StringType{},
 			"stage_type":       basetypes.StringType{},
 		}), diags
@@ -3642,7 +3744,10 @@ func (v ManifestCapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes
 		"outputs": basetypes.ListType{
 			ElemType: OutputsValue{}.Type(ctx),
 		},
-		"requires_docker":  basetypes.BoolType{},
+		"requires_docker": basetypes.BoolType{},
+		"run_token_scopes": basetypes.ListType{
+			ElemType: types.StringType,
+		},
 		"source_image_ref": basetypes.StringType{},
 		"stage_type":       basetypes.StringType{},
 	}
@@ -3671,6 +3776,7 @@ func (v ManifestCapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes
 			"name":                    v.Name,
 			"outputs":                 outputs,
 			"requires_docker":         v.RequiresDocker,
+			"run_token_scopes":        runTokenScopesVal,
 			"source_image_ref":        v.SourceImageRef,
 			"stage_type":              v.StageType,
 		})
@@ -3745,6 +3851,10 @@ func (v ManifestCapabilitiesValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.RunTokenScopes.Equal(other.RunTokenScopes) {
+		return false
+	}
+
 	if !v.SourceImageRef.Equal(other.SourceImageRef) {
 		return false
 	}
@@ -3786,7 +3896,10 @@ func (v ManifestCapabilitiesValue) AttributeTypes(ctx context.Context) map[strin
 		"outputs": basetypes.ListType{
 			ElemType: OutputsValue{}.Type(ctx),
 		},
-		"requires_docker":  basetypes.BoolType{},
+		"requires_docker": basetypes.BoolType{},
+		"run_token_scopes": basetypes.ListType{
+			ElemType: types.StringType,
+		},
 		"source_image_ref": basetypes.StringType{},
 		"stage_type":       basetypes.StringType{},
 	}

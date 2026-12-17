@@ -40,7 +40,7 @@ Read-Only:
 - `ancestor_group_ids` (List of String)
 - `avatar` (String)
 - `created_at` (String)
-- `created_by` (String)
+- `created_by` (String) Who created the group: the ID of a person or, for a group inside an organization, of a service account.
 - `description` (String)
 - `display_name` (String)
 - `full_path` (String)

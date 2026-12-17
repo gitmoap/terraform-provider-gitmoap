@@ -65,8 +65,8 @@ func GroupAiOrgSessionsDataSourceSchema(ctx context.Context) schema.Schema {
 						},
 						"cost_micros": schema.Int64Attribute{
 							Computed:            true,
-							Description:         "Settled spend, fee included, in micro-dollars.",
-							MarkdownDescription: "Settled spend, fee included, in micro-dollars.",
+							Description:         "Settled spend, fee included, in micro-euros.",
+							MarkdownDescription: "Settled spend, fee included, in micro-euros.",
 						},
 						"created_at": schema.StringAttribute{
 							Computed: true,

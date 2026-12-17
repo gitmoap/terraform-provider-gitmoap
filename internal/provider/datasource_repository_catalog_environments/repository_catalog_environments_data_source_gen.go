@@ -69,7 +69,9 @@ func RepositoryCatalogEnvironmentsDataSourceSchema(ctx context.Context) schema.S
 							MarkdownDescription: "What kind of environment this is, whatever it is called: `development`, `testing`, `staging`\nor `production`. A `production` environment is protected by default.",
 						},
 						"url": schema.StringAttribute{
-							Computed: true,
+							Computed:            true,
+							Description:         "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
+							MarkdownDescription: "The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.",
 						},
 					},
 					CustomType: ItemsType{

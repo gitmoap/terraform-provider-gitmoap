@@ -61,6 +61,40 @@ func TemplateDataSourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				Computed: true,
 			},
+			"recipe": schema.SingleNestedAttribute{
+				Attributes: map[string]schema.Attribute{
+					"capabilities": schema.ListAttribute{
+						ElementType:         types.StringType,
+						Computed:            true,
+						Description:         "The capabilities its steps use, in the order the file first names them. An organization\nruns the pipeline only with every one of them installed.",
+						MarkdownDescription: "The capabilities its steps use, in the order the file first names them. An organization\nruns the pipeline only with every one of them installed.",
+					},
+					"destination": schema.StringAttribute{
+						Computed:            true,
+						Description:         "Where a repository's line ends: what its last step puts live, and what the person can open\nonce it has.",
+						MarkdownDescription: "Where a repository's line ends: what its last step puts live, and what the person can open\nonce it has.",
+					},
+					"kinds": schema.ListAttribute{
+						ElementType:         types.StringType,
+						Computed:            true,
+						Description:         "The kinds of project it suits; every kind, `unknown` included, for a pipeline that only\nlints, tests and builds.",
+						MarkdownDescription: "The kinds of project it suits; every kind, `unknown` included, for a pipeline that only\nlints, tests and builds.",
+					},
+					"toolchain": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The toolchain a project is built and tested with.",
+						MarkdownDescription: "The toolchain a project is built and tested with.",
+					},
+				},
+				CustomType: RecipeType{
+					ObjectType: types.ObjectType{
+						AttrTypes: RecipeValue{}.AttributeTypes(ctx),
+					},
+				},
+				Computed:            true,
+				Description:         "What a pipeline template builds, for which kinds of project, where it makes the code live, and\nthe capabilities its steps use — so a client can tell which recipes suit a repository, and\nwhich an organization can run, before it offers one.",
+				MarkdownDescription: "What a pipeline template builds, for which kinds of project, where it makes the code live, and\nthe capabilities its steps use — so a client can tell which recipes suit a repository, and\nwhich an organization can run, before it offers one.",
+			},
 			"spdx_id": schema.StringAttribute{
 				Computed: true,
 			},
@@ -85,6 +119,7 @@ func TemplateDataSourceSchema(ctx context.Context) schema.Schema {
 						"code_of_conduct",
 						"security",
 						"catalog",
+						"pipeline",
 					),
 				},
 			},
@@ -101,6 +136,7 @@ type TemplateModel struct {
 	Key          types.String `tfsdk:"key"`
 	Kind         types.String `tfsdk:"kind"`
 	Name         types.String `tfsdk:"name"`
+	Recipe       RecipeValue  `tfsdk:"recipe"`
 	SpdxId       types.String `tfsdk:"spdx_id"`
 	Summary      types.String `tfsdk:"summary"`
 	TemplateKey  types.String `tfsdk:"template_key"`
@@ -483,5 +519,556 @@ func (v FieldsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
 		"label": basetypes.StringType{},
 		"name":  basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = RecipeType{}
+
+type RecipeType struct {
+	basetypes.ObjectType
+}
+
+func (t RecipeType) Equal(o attr.Type) bool {
+	other, ok := o.(RecipeType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t RecipeType) String() string {
+	return "RecipeType"
+}
+
+func (t RecipeType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	capabilitiesAttribute, ok := attributes["capabilities"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`capabilities is missing from object`)
+
+		return nil, diags
+	}
+
+	capabilitiesVal, ok := capabilitiesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`capabilities expected to be basetypes.ListValue, was: %T`, capabilitiesAttribute))
+	}
+
+	destinationAttribute, ok := attributes["destination"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`destination is missing from object`)
+
+		return nil, diags
+	}
+
+	destinationVal, ok := destinationAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`destination expected to be basetypes.StringValue, was: %T`, destinationAttribute))
+	}
+
+	kindsAttribute, ok := attributes["kinds"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kinds is missing from object`)
+
+		return nil, diags
+	}
+
+	kindsVal, ok := kindsAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kinds expected to be basetypes.ListValue, was: %T`, kindsAttribute))
+	}
+
+	toolchainAttribute, ok := attributes["toolchain"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`toolchain is missing from object`)
+
+		return nil, diags
+	}
+
+	toolchainVal, ok := toolchainAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`toolchain expected to be basetypes.StringValue, was: %T`, toolchainAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return RecipeValue{
+		Capabilities: capabilitiesVal,
+		Destination:  destinationVal,
+		Kinds:        kindsVal,
+		Toolchain:    toolchainVal,
+		state:        attr.ValueStateKnown,
+	}, diags
+}
+
+func NewRecipeValueNull() RecipeValue {
+	return RecipeValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewRecipeValueUnknown() RecipeValue {
+	return RecipeValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewRecipeValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (RecipeValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing RecipeValue Attribute Value",
+				"While creating a RecipeValue value, a missing attribute value was detected. "+
+					"A RecipeValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("RecipeValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid RecipeValue Attribute Type",
+				"While creating a RecipeValue value, an invalid attribute value was detected. "+
+					"A RecipeValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("RecipeValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("RecipeValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra RecipeValue Attribute Value",
+				"While creating a RecipeValue value, an extra attribute value was detected. "+
+					"A RecipeValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra RecipeValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewRecipeValueUnknown(), diags
+	}
+
+	capabilitiesAttribute, ok := attributes["capabilities"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`capabilities is missing from object`)
+
+		return NewRecipeValueUnknown(), diags
+	}
+
+	capabilitiesVal, ok := capabilitiesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`capabilities expected to be basetypes.ListValue, was: %T`, capabilitiesAttribute))
+	}
+
+	destinationAttribute, ok := attributes["destination"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`destination is missing from object`)
+
+		return NewRecipeValueUnknown(), diags
+	}
+
+	destinationVal, ok := destinationAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`destination expected to be basetypes.StringValue, was: %T`, destinationAttribute))
+	}
+
+	kindsAttribute, ok := attributes["kinds"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kinds is missing from object`)
+
+		return NewRecipeValueUnknown(), diags
+	}
+
+	kindsVal, ok := kindsAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kinds expected to be basetypes.ListValue, was: %T`, kindsAttribute))
+	}
+
+	toolchainAttribute, ok := attributes["toolchain"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`toolchain is missing from object`)
+
+		return NewRecipeValueUnknown(), diags
+	}
+
+	toolchainVal, ok := toolchainAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`toolchain expected to be basetypes.StringValue, was: %T`, toolchainAttribute))
+	}
+
+	if diags.HasError() {
+		return NewRecipeValueUnknown(), diags
+	}
+
+	return RecipeValue{
+		Capabilities: capabilitiesVal,
+		Destination:  destinationVal,
+		Kinds:        kindsVal,
+		Toolchain:    toolchainVal,
+		state:        attr.ValueStateKnown,
+	}, diags
+}
+
+func NewRecipeValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) RecipeValue {
+	object, diags := NewRecipeValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewRecipeValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t RecipeType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewRecipeValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewRecipeValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewRecipeValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewRecipeValueMust(RecipeValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t RecipeType) ValueType(ctx context.Context) attr.Value {
+	return RecipeValue{}
+}
+
+var _ basetypes.ObjectValuable = RecipeValue{}
+
+type RecipeValue struct {
+	Capabilities basetypes.ListValue   `tfsdk:"capabilities"`
+	Destination  basetypes.StringValue `tfsdk:"destination"`
+	Kinds        basetypes.ListValue   `tfsdk:"kinds"`
+	Toolchain    basetypes.StringValue `tfsdk:"toolchain"`
+	state        attr.ValueState
+}
+
+func (v RecipeValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 4)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["capabilities"] = basetypes.ListType{
+		ElemType: types.StringType,
+	}.TerraformType(ctx)
+	attrTypes["destination"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["kinds"] = basetypes.ListType{
+		ElemType: types.StringType,
+	}.TerraformType(ctx)
+	attrTypes["toolchain"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 4)
+
+		val, err = v.Capabilities.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["capabilities"] = val
+
+		val, err = v.Destination.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["destination"] = val
+
+		val, err = v.Kinds.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["kinds"] = val
+
+		val, err = v.Toolchain.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["toolchain"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v RecipeValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v RecipeValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v RecipeValue) String() string {
+	return "RecipeValue"
+}
+
+func (v RecipeValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	var capabilitiesVal basetypes.ListValue
+	switch {
+	case v.Capabilities.IsUnknown():
+		capabilitiesVal = types.ListUnknown(types.StringType)
+	case v.Capabilities.IsNull():
+		capabilitiesVal = types.ListNull(types.StringType)
+	default:
+		var d diag.Diagnostics
+		capabilitiesVal, d = types.ListValue(types.StringType, v.Capabilities.Elements())
+		diags.Append(d...)
+	}
+
+	if diags.HasError() {
+		return types.ObjectUnknown(map[string]attr.Type{
+			"capabilities": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"destination": basetypes.StringType{},
+			"kinds": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"toolchain": basetypes.StringType{},
+		}), diags
+	}
+
+	var kindsVal basetypes.ListValue
+	switch {
+	case v.Kinds.IsUnknown():
+		kindsVal = types.ListUnknown(types.StringType)
+	case v.Kinds.IsNull():
+		kindsVal = types.ListNull(types.StringType)
+	default:
+		var d diag.Diagnostics
+		kindsVal, d = types.ListValue(types.StringType, v.Kinds.Elements())
+		diags.Append(d...)
+	}
+
+	if diags.HasError() {
+		return types.ObjectUnknown(map[string]attr.Type{
+			"capabilities": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"destination": basetypes.StringType{},
+			"kinds": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"toolchain": basetypes.StringType{},
+		}), diags
+	}
+
+	attributeTypes := map[string]attr.Type{
+		"capabilities": basetypes.ListType{
+			ElemType: types.StringType,
+		},
+		"destination": basetypes.StringType{},
+		"kinds": basetypes.ListType{
+			ElemType: types.StringType,
+		},
+		"toolchain": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"capabilities": capabilitiesVal,
+			"destination":  v.Destination,
+			"kinds":        kindsVal,
+			"toolchain":    v.Toolchain,
+		})
+
+	return objVal, diags
+}
+
+func (v RecipeValue) Equal(o attr.Value) bool {
+	other, ok := o.(RecipeValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.Capabilities.Equal(other.Capabilities) {
+		return false
+	}
+
+	if !v.Destination.Equal(other.Destination) {
+		return false
+	}
+
+	if !v.Kinds.Equal(other.Kinds) {
+		return false
+	}
+
+	if !v.Toolchain.Equal(other.Toolchain) {
+		return false
+	}
+
+	return true
+}
+
+func (v RecipeValue) Type(ctx context.Context) attr.Type {
+	return RecipeType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v RecipeValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"capabilities": basetypes.ListType{
+			ElemType: types.StringType,
+		},
+		"destination": basetypes.StringType{},
+		"kinds": basetypes.ListType{
+			ElemType: types.StringType,
+		},
+		"toolchain": basetypes.StringType{},
 	}
 }

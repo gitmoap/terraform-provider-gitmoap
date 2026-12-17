@@ -38,6 +38,7 @@ data "gitmoap_group_mr_settings" "acme" {
 may merge. Absent inherits.
 - `block_on_rejection` (Boolean)
 - `delete_source_branch_default` (Boolean)
+- `findings_merge_threshold` (String) Which findings a change introduces hold its merge: `off` (none), `critical`, `high`, `medium` or `low` (that severity and above, an ungraded finding counted as high), or `any` (every one).
 - `merge_method` (String)
 - `override_group_settings` (Boolean)
 - `require_issue_criteria_green` (Boolean)

@@ -55,3 +55,30 @@ func TestOutboundPolicyUnwrapsChanges(t *testing.T) {
 		t.Errorf("got %v, want the policy alone", object)
 	}
 }
+
+// Scanning settings are set as values and read back inside settings, each with where it came from:
+// each switch's value is read into the attribute that sets it. What a group enforces, and the
+// analyzers' lists, stay as the configuration has them.
+func TestScanningReadsEachSetting(t *testing.T) {
+	object := map[string]any{
+		"offered": true,
+		"settings": map[string]any{
+			"enabled": map[string]any{"value": true, "from": "acme", "enforced": true, "enforced_by": []any{"acme"}},
+			"code":    map[string]any{"value": false, "from": "repository", "enforced": false},
+			"analyzer_settings": map[string]any{
+				"code": map[string]any{"exclude": map[string]any{"value": []any{"testdata/**"}, "from": "repository"}},
+			},
+		},
+	}
+	if err := scanningOverride.Response(nil, "read", object); err != nil {
+		t.Fatal(err)
+	}
+	if object["enabled"] != true || object["code"] != false {
+		t.Errorf("enabled %v, code %v: want each setting's value", object["enabled"], object["code"])
+	}
+	for _, field := range []string{"enabled_enforced", "code_enforced", "analyzer_settings"} {
+		if got, set := object[field]; set {
+			t.Errorf("%s: set to %v, want it left as the configuration has it", field, got)
+		}
+	}
+}

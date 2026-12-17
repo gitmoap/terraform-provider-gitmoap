@@ -48,13 +48,13 @@ func GroupIssueBlueprintsDataSourceSchema(ctx context.Context) schema.Schema {
 							Attributes: map[string]schema.Attribute{
 								"avatar_url": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-									MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+									Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+									MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 								},
 								"email": schema.StringAttribute{
 									Computed:            true,
-									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 								},
 								"id": schema.StringAttribute{
 									Computed:            true,
@@ -131,6 +131,16 @@ func GroupIssueBlueprintsDataSourceSchema(ctx context.Context) schema.Schema {
 													"check_key": schema.StringAttribute{
 														Computed: true,
 													},
+													"finding_id": schema.StringAttribute{
+														Computed:            true,
+														Description:         "A finding's id: one problem a scanner found, kept once per repository.",
+														MarkdownDescription: "A finding's id: one problem a scanner found, kept once per repository.",
+													},
+													"finding_number": schema.Int64Attribute{
+														Computed:            true,
+														Description:         "A finding's number in its repository, never reused: finding 412 of acme/platform/api.",
+														MarkdownDescription: "A finding's number in its repository, never reused: finding 412 of acme/platform/api.",
+													},
 													"kind": schema.StringAttribute{
 														Computed: true,
 													},
@@ -149,6 +159,9 @@ func GroupIssueBlueprintsDataSourceSchema(ctx context.Context) schema.Schema {
 														MarkdownDescription: "How a measurement is compared against its threshold.",
 													},
 													"path_glob": schema.StringAttribute{
+														Computed: true,
+													},
+													"repository_id": schema.StringAttribute{
 														Computed: true,
 													},
 													"scorecard_id": schema.StringAttribute{
@@ -173,8 +186,8 @@ func GroupIssueBlueprintsDataSourceSchema(ctx context.Context) schema.Schema {
 													},
 												},
 												Computed:            true,
-												Description:         "What a criterion is bound to — the condition the platform checks on its behalf. A criterion with\nno binding is a manual checkbox.\n\n`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`.",
-												MarkdownDescription: "What a criterion is bound to — the condition the platform checks on its behalf. A criterion with\nno binding is a manual checkbox.\n\n`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`.",
+												Description:         "What a criterion is bound to — the condition the platform checks on its behalf. A criterion with\nno binding is a manual checkbox.\n\n`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`; `finding`, with `finding_id`, `finding_number`, `repository_id`.",
+												MarkdownDescription: "What a criterion is bound to — the condition the platform checks on its behalf. A criterion with\nno binding is a manual checkbox.\n\n`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`; `finding`, with `finding_id`, `finding_number`, `repository_id`.",
 											},
 											"mode": schema.StringAttribute{
 												Computed: true,
@@ -3568,6 +3581,42 @@ func (t CriterionType) ValueFromObject(ctx context.Context, in basetypes.ObjectV
 			fmt.Sprintf(`check_key expected to be basetypes.StringValue, was: %T`, checkKeyAttribute))
 	}
 
+	findingIdAttribute, ok := attributes["finding_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`finding_id is missing from object`)
+
+		return nil, diags
+	}
+
+	findingIdVal, ok := findingIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`finding_id expected to be basetypes.StringValue, was: %T`, findingIdAttribute))
+	}
+
+	findingNumberAttribute, ok := attributes["finding_number"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`finding_number is missing from object`)
+
+		return nil, diags
+	}
+
+	findingNumberVal, ok := findingNumberAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`finding_number expected to be basetypes.Int64Value, was: %T`, findingNumberAttribute))
+	}
+
 	kindAttribute, ok := attributes["kind"]
 
 	if !ok {
@@ -3676,6 +3725,24 @@ func (t CriterionType) ValueFromObject(ctx context.Context, in basetypes.ObjectV
 			fmt.Sprintf(`path_glob expected to be basetypes.StringValue, was: %T`, pathGlobAttribute))
 	}
 
+	repositoryIdAttribute, ok := attributes["repository_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`repository_id is missing from object`)
+
+		return nil, diags
+	}
+
+	repositoryIdVal, ok := repositoryIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`repository_id expected to be basetypes.StringValue, was: %T`, repositoryIdAttribute))
+	}
+
 	scorecardIdAttribute, ok := attributes["scorecard_id"]
 
 	if !ok {
@@ -3771,19 +3838,22 @@ func (t CriterionType) ValueFromObject(ctx context.Context, in basetypes.ObjectV
 	}
 
 	return CriterionValue{
-		CheckKey:    checkKeyVal,
-		Kind:        kindVal,
-		MinPct:      minPctVal,
-		Name:        nameVal,
-		NodeId:      nodeIdVal,
-		Op:          opVal,
-		PathGlob:    pathGlobVal,
-		ScorecardId: scorecardIdVal,
-		Suite:       suiteVal,
-		TestId:      testIdVal,
-		Threshold:   thresholdVal,
-		Unit:        unitVal,
-		state:       attr.ValueStateKnown,
+		CheckKey:      checkKeyVal,
+		FindingId:     findingIdVal,
+		FindingNumber: findingNumberVal,
+		Kind:          kindVal,
+		MinPct:        minPctVal,
+		Name:          nameVal,
+		NodeId:        nodeIdVal,
+		Op:            opVal,
+		PathGlob:      pathGlobVal,
+		RepositoryId:  repositoryIdVal,
+		ScorecardId:   scorecardIdVal,
+		Suite:         suiteVal,
+		TestId:        testIdVal,
+		Threshold:     thresholdVal,
+		Unit:          unitVal,
+		state:         attr.ValueStateKnown,
 	}, diags
 }
 
@@ -3868,6 +3938,42 @@ func NewCriterionValue(attributeTypes map[string]attr.Type, attributes map[strin
 			fmt.Sprintf(`check_key expected to be basetypes.StringValue, was: %T`, checkKeyAttribute))
 	}
 
+	findingIdAttribute, ok := attributes["finding_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`finding_id is missing from object`)
+
+		return NewCriterionValueUnknown(), diags
+	}
+
+	findingIdVal, ok := findingIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`finding_id expected to be basetypes.StringValue, was: %T`, findingIdAttribute))
+	}
+
+	findingNumberAttribute, ok := attributes["finding_number"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`finding_number is missing from object`)
+
+		return NewCriterionValueUnknown(), diags
+	}
+
+	findingNumberVal, ok := findingNumberAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`finding_number expected to be basetypes.Int64Value, was: %T`, findingNumberAttribute))
+	}
+
 	kindAttribute, ok := attributes["kind"]
 
 	if !ok {
@@ -3976,6 +4082,24 @@ func NewCriterionValue(attributeTypes map[string]attr.Type, attributes map[strin
 			fmt.Sprintf(`path_glob expected to be basetypes.StringValue, was: %T`, pathGlobAttribute))
 	}
 
+	repositoryIdAttribute, ok := attributes["repository_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`repository_id is missing from object`)
+
+		return NewCriterionValueUnknown(), diags
+	}
+
+	repositoryIdVal, ok := repositoryIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`repository_id expected to be basetypes.StringValue, was: %T`, repositoryIdAttribute))
+	}
+
 	scorecardIdAttribute, ok := attributes["scorecard_id"]
 
 	if !ok {
@@ -4071,19 +4195,22 @@ func NewCriterionValue(attributeTypes map[string]attr.Type, attributes map[strin
 	}
 
 	return CriterionValue{
-		CheckKey:    checkKeyVal,
-		Kind:        kindVal,
-		MinPct:      minPctVal,
-		Name:        nameVal,
-		NodeId:      nodeIdVal,
-		Op:          opVal,
-		PathGlob:    pathGlobVal,
-		ScorecardId: scorecardIdVal,
-		Suite:       suiteVal,
-		TestId:      testIdVal,
-		Threshold:   thresholdVal,
-		Unit:        unitVal,
-		state:       attr.ValueStateKnown,
+		CheckKey:      checkKeyVal,
+		FindingId:     findingIdVal,
+		FindingNumber: findingNumberVal,
+		Kind:          kindVal,
+		MinPct:        minPctVal,
+		Name:          nameVal,
+		NodeId:        nodeIdVal,
+		Op:            opVal,
+		PathGlob:      pathGlobVal,
+		RepositoryId:  repositoryIdVal,
+		ScorecardId:   scorecardIdVal,
+		Suite:         suiteVal,
+		TestId:        testIdVal,
+		Threshold:     thresholdVal,
+		Unit:          unitVal,
+		state:         attr.ValueStateKnown,
 	}, diags
 }
 
@@ -4155,34 +4282,40 @@ func (t CriterionType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = CriterionValue{}
 
 type CriterionValue struct {
-	CheckKey    basetypes.StringValue  `tfsdk:"check_key"`
-	Kind        basetypes.StringValue  `tfsdk:"kind"`
-	MinPct      basetypes.Float64Value `tfsdk:"min_pct"`
-	Name        basetypes.StringValue  `tfsdk:"name"`
-	NodeId      basetypes.StringValue  `tfsdk:"node_id"`
-	Op          basetypes.StringValue  `tfsdk:"op"`
-	PathGlob    basetypes.StringValue  `tfsdk:"path_glob"`
-	ScorecardId basetypes.StringValue  `tfsdk:"scorecard_id"`
-	Suite       basetypes.StringValue  `tfsdk:"suite"`
-	TestId      basetypes.StringValue  `tfsdk:"test_id"`
-	Threshold   basetypes.Float64Value `tfsdk:"threshold"`
-	Unit        basetypes.StringValue  `tfsdk:"unit"`
-	state       attr.ValueState
+	CheckKey      basetypes.StringValue  `tfsdk:"check_key"`
+	FindingId     basetypes.StringValue  `tfsdk:"finding_id"`
+	FindingNumber basetypes.Int64Value   `tfsdk:"finding_number"`
+	Kind          basetypes.StringValue  `tfsdk:"kind"`
+	MinPct        basetypes.Float64Value `tfsdk:"min_pct"`
+	Name          basetypes.StringValue  `tfsdk:"name"`
+	NodeId        basetypes.StringValue  `tfsdk:"node_id"`
+	Op            basetypes.StringValue  `tfsdk:"op"`
+	PathGlob      basetypes.StringValue  `tfsdk:"path_glob"`
+	RepositoryId  basetypes.StringValue  `tfsdk:"repository_id"`
+	ScorecardId   basetypes.StringValue  `tfsdk:"scorecard_id"`
+	Suite         basetypes.StringValue  `tfsdk:"suite"`
+	TestId        basetypes.StringValue  `tfsdk:"test_id"`
+	Threshold     basetypes.Float64Value `tfsdk:"threshold"`
+	Unit          basetypes.StringValue  `tfsdk:"unit"`
+	state         attr.ValueState
 }
 
 func (v CriterionValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 12)
+	attrTypes := make(map[string]tftypes.Type, 15)
 
 	var val tftypes.Value
 	var err error
 
 	attrTypes["check_key"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["finding_id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["finding_number"] = basetypes.Int64Type{}.TerraformType(ctx)
 	attrTypes["kind"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["min_pct"] = basetypes.Float64Type{}.TerraformType(ctx)
 	attrTypes["name"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["node_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["op"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["path_glob"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["repository_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["scorecard_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["suite"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["test_id"] = basetypes.StringType{}.TerraformType(ctx)
@@ -4193,7 +4326,7 @@ func (v CriterionValue) ToTerraformValue(ctx context.Context) (tftypes.Value, er
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 12)
+		vals := make(map[string]tftypes.Value, 15)
 
 		val, err = v.CheckKey.ToTerraformValue(ctx)
 
@@ -4202,6 +4335,22 @@ func (v CriterionValue) ToTerraformValue(ctx context.Context) (tftypes.Value, er
 		}
 
 		vals["check_key"] = val
+
+		val, err = v.FindingId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["finding_id"] = val
+
+		val, err = v.FindingNumber.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["finding_number"] = val
 
 		val, err = v.Kind.ToTerraformValue(ctx)
 
@@ -4250,6 +4399,14 @@ func (v CriterionValue) ToTerraformValue(ctx context.Context) (tftypes.Value, er
 		}
 
 		vals["path_glob"] = val
+
+		val, err = v.RepositoryId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["repository_id"] = val
 
 		val, err = v.ScorecardId.ToTerraformValue(ctx)
 
@@ -4321,18 +4478,21 @@ func (v CriterionValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValu
 	var diags diag.Diagnostics
 
 	attributeTypes := map[string]attr.Type{
-		"check_key":    basetypes.StringType{},
-		"kind":         basetypes.StringType{},
-		"min_pct":      basetypes.Float64Type{},
-		"name":         basetypes.StringType{},
-		"node_id":      basetypes.StringType{},
-		"op":           basetypes.StringType{},
-		"path_glob":    basetypes.StringType{},
-		"scorecard_id": basetypes.StringType{},
-		"suite":        basetypes.StringType{},
-		"test_id":      basetypes.StringType{},
-		"threshold":    basetypes.Float64Type{},
-		"unit":         basetypes.StringType{},
+		"check_key":      basetypes.StringType{},
+		"finding_id":     basetypes.StringType{},
+		"finding_number": basetypes.Int64Type{},
+		"kind":           basetypes.StringType{},
+		"min_pct":        basetypes.Float64Type{},
+		"name":           basetypes.StringType{},
+		"node_id":        basetypes.StringType{},
+		"op":             basetypes.StringType{},
+		"path_glob":      basetypes.StringType{},
+		"repository_id":  basetypes.StringType{},
+		"scorecard_id":   basetypes.StringType{},
+		"suite":          basetypes.StringType{},
+		"test_id":        basetypes.StringType{},
+		"threshold":      basetypes.Float64Type{},
+		"unit":           basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -4346,18 +4506,21 @@ func (v CriterionValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValu
 	objVal, diags := types.ObjectValue(
 		attributeTypes,
 		map[string]attr.Value{
-			"check_key":    v.CheckKey,
-			"kind":         v.Kind,
-			"min_pct":      v.MinPct,
-			"name":         v.Name,
-			"node_id":      v.NodeId,
-			"op":           v.Op,
-			"path_glob":    v.PathGlob,
-			"scorecard_id": v.ScorecardId,
-			"suite":        v.Suite,
-			"test_id":      v.TestId,
-			"threshold":    v.Threshold,
-			"unit":         v.Unit,
+			"check_key":      v.CheckKey,
+			"finding_id":     v.FindingId,
+			"finding_number": v.FindingNumber,
+			"kind":           v.Kind,
+			"min_pct":        v.MinPct,
+			"name":           v.Name,
+			"node_id":        v.NodeId,
+			"op":             v.Op,
+			"path_glob":      v.PathGlob,
+			"repository_id":  v.RepositoryId,
+			"scorecard_id":   v.ScorecardId,
+			"suite":          v.Suite,
+			"test_id":        v.TestId,
+			"threshold":      v.Threshold,
+			"unit":           v.Unit,
 		})
 
 	return objVal, diags
@@ -4382,6 +4545,14 @@ func (v CriterionValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.FindingId.Equal(other.FindingId) {
+		return false
+	}
+
+	if !v.FindingNumber.Equal(other.FindingNumber) {
+		return false
+	}
+
 	if !v.Kind.Equal(other.Kind) {
 		return false
 	}
@@ -4403,6 +4574,10 @@ func (v CriterionValue) Equal(o attr.Value) bool {
 	}
 
 	if !v.PathGlob.Equal(other.PathGlob) {
+		return false
+	}
+
+	if !v.RepositoryId.Equal(other.RepositoryId) {
 		return false
 	}
 
@@ -4439,17 +4614,20 @@ func (v CriterionValue) Type(ctx context.Context) attr.Type {
 
 func (v CriterionValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
-		"check_key":    basetypes.StringType{},
-		"kind":         basetypes.StringType{},
-		"min_pct":      basetypes.Float64Type{},
-		"name":         basetypes.StringType{},
-		"node_id":      basetypes.StringType{},
-		"op":           basetypes.StringType{},
-		"path_glob":    basetypes.StringType{},
-		"scorecard_id": basetypes.StringType{},
-		"suite":        basetypes.StringType{},
-		"test_id":      basetypes.StringType{},
-		"threshold":    basetypes.Float64Type{},
-		"unit":         basetypes.StringType{},
+		"check_key":      basetypes.StringType{},
+		"finding_id":     basetypes.StringType{},
+		"finding_number": basetypes.Int64Type{},
+		"kind":           basetypes.StringType{},
+		"min_pct":        basetypes.Float64Type{},
+		"name":           basetypes.StringType{},
+		"node_id":        basetypes.StringType{},
+		"op":             basetypes.StringType{},
+		"path_glob":      basetypes.StringType{},
+		"repository_id":  basetypes.StringType{},
+		"scorecard_id":   basetypes.StringType{},
+		"suite":          basetypes.StringType{},
+		"test_id":        basetypes.StringType{},
+		"threshold":      basetypes.Float64Type{},
+		"unit":           basetypes.StringType{},
 	}
 }

@@ -207,8 +207,8 @@ class Rewriter:
         nullable = len(real) < len(variants)
         if nullable and len(variants) == 2:
             return  # the generator maps a type or null
-        if len(real) == 2 and not nullable and set(real_kinds) <= SCALARS and "string" in real_kinds:
-            return  # and a string, or something that converts to one
+        if len(real) == 2 and not nullable and set(real_kinds) <= SCALARS and real_kinds.count("string") == 1:
+            return  # and a string, or something that converts to one: not two strings
         keep = {key: value for key, value in node.items() if key in ANNOTATIONS}
         unnameable = self.unnameable(real)
         if unnameable:
@@ -221,7 +221,9 @@ class Rewriter:
                 return self.fallback(node, "its forms disagree on a field")
             (replacement, note), how = merged, "objects"
         elif set(real_kinds) <= SCALARS:
-            replacement, note, how = {"type": "string"}, None, "scalars"
+            tags = [self.tags(variant) for variant in real]
+            enum = sorted({tag for found in tags for tag in found}) if all(tags) else None
+            replacement, note, how = {"type": "string", **({"enum": enum} if enum else {})}, None, "scalars"
         elif set(real_kinds) <= SCALARS | {"object"}:
             scalars = [variant for variant, kind in zip(real, real_kinds) if kind != "object"]
             objects = [variant for variant, kind in zip(real, real_kinds) if kind == "object"]

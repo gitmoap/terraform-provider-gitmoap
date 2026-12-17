@@ -96,10 +96,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # re.search against the path, and applied to both resources and data sources. New API areas are
 # included by default, so a new endpoint shows up unless it matches something here.
 EXCLUDED_PATHS = {
-    r"^/(\.well-known|auth|oauth|scim|packages|go)(/|$)": "protocol endpoint",
+    r"^/(\.well-known|auth|oauth|scim|packages|go|pages/access)(/|$)": "protocol endpoint",
     r"^/admin(/|$)": "platform administration",
     r"^/(user|notifications)(/|$)": "scoped to the calling user",
-    r"^/(legal|contact|feedback|search|resolve|scopes|capabilities|marketplace|billing|explore)(/|$)": "platform utility",
+    r"^/(legal|contact|feedback|search|resolve|scopes|capabilities|marketplace|billing|explore|pages)(/|$)": "platform utility",
     r"/mentionable(/|$)": "editor autocompletion",
     r"/(issues|merge-requests|pipeline-runs|ai-sessions|ritual-runs|messages|reactions|anchors|code-todos)(/|$)": "day-to-day workflow object",
     r"/(commits|tree|tree-paths|blob|contents|raw|compare|diff|diff-file|diff-files|file-lines|grep|code-search|search|contributors|commit-authors|languages|codeowners|pipeline-diff)(/|$)": "git content browsing",
@@ -107,7 +107,7 @@ EXCLUDED_PATHS = {
     r"/(activity|audit-log|insights|usage|egress-usage|people|deliveries|trigger-evaluations|fork-inventory|joinable-iterations)(/|$)": "reporting or activity feed",
     r"/outbound/(destinations|events)(/|$)": "reporting or activity feed",
     r"/(contributions|burndown|velocity|digests|review-queue|ritual-calendar|findings|backlinks|revisions|graph|overview|upgrade-impact|usages|drift|explain|review|archive|watch|export)(/|$)": "reporting or activity feed",
-    r"/(attachments|avatar|star|transfer|[a-z-]+-preview|pipelines-preview)(/|$)": "action or binary upload",
+    r"/(attachments|avatar|star|transfer|uploads|[a-z-]+-preview|pipelines-preview)(/|$)": "action or binary upload",
     r"/(billing|limits|limit-increase|limit-increase-requests)(/|$)": "billing and quotas",
 }
 
@@ -171,8 +171,10 @@ CREATE_PATH_PARAMS = {
     "group_provider_connection": ["group_id"],
     "group_provider_policy": ["group_id"],
     "group_push_rules": ["group_id"],
+    "group_scanning": ["group_id"],
     "group_scim_token": ["group_id"],
     "group_service_account": ["group_id"],
+    "group_site": ["group_id"],
     "group_sso_connection": ["group_id"],
     "group_sso_domain": ["group_id"],
     "group_sso_invite": ["group_id"],
@@ -200,9 +202,11 @@ CREATE_PATH_PARAMS = {
     "repository_pipeline_variable": ["repo_id", "name"],
     "repository_provider_connection": ["repo_id"],
     "repository_push_rules": ["repo_id"],
+    "repository_scanning": ["repo_id"],
     "repository_release": ["repo_id"],
     "repository_release_asset": ["repo_id", "tag_name"],
     "repository_service_account": ["repo_id"],
+    "repository_site": ["repo_id"],
     "repository_tag": ["repo_id"],
     "repository_tag_rule": ["repo_id"],
     "repository_webhook": ["repo_id"],
@@ -210,14 +214,16 @@ CREATE_PATH_PARAMS = {
     "repository_wiki_page": ["repo_id"],
     "role": ["group_id"],
     "service_account_token": ["sa_id"],
+    "site_domain": ["site_id"],
     "team": ["group_id"],
     "team_member": ["team_id", "user_id"],
 }
 
-# Nested attributes renamed so their generated Go types don't clash, by resource or data source:
-# attribute path -> new name. Paths use the generated names joined with dots, and list items add no
-# step, as in schema.ignores. The shallowest attribute of a name keeps it. The provider code maps
-# the renamed attribute to its API field by hand.
+# Nested attributes renamed so their generated Go types don't clash, or so the Go variable named
+# after one isn't a Go keyword like package, by resource or data source: attribute path -> new name.
+# Paths use the generated names joined with dots, and list items add no step, as in schema.ignores.
+# The shallowest attribute of a name keeps it. The provider code maps the renamed attribute to its
+# API field by hand.
 RENAME_NESTED: dict[str, dict[str, str]] = {
     "data source ai_agent": {"suspended_by.imported": "suspended_by_imported"},
     "data source ai_agent_memory": {"history.updated_by": "history_updated_by", "history.updated_by.imported": "updated_by_imported"},
@@ -244,7 +250,10 @@ RENAME_NESTED: dict[str, dict[str, str]] = {
     "data source group_issue_blueprint": {"facets.binding.binding": "criterion"},
     "data source group_issue_blueprints": {"group_issue_blueprints.facets.binding.binding": "criterion"},
     "data source group_outbound": {"rules.created_by.imported": "created_by_imported"},
+    "data source group_scanning": {"settings.analyzer_settings.code": "analyzer_settings_code", "settings.analyzer_settings.iac": "analyzer_settings_iac", "settings.analyzer_settings.iac.disable_rules": "iac_disable_rules", "settings.analyzer_settings.iac.exclude": "iac_exclude", "settings.analyzer_settings.secrets": "analyzer_settings_secrets", "settings.analyzer_settings.secrets.disable_rules": "secrets_disable_rules", "settings.analyzer_settings.secrets.exclude": "secrets_exclude"},
+    "data source group_sites": {"items.opened.by.imported": "by_imported"},
     "data source group_sso_connection": {"last_test.by.imported": "by_imported"},
+    "data source group_wiki": {"site_bound_by.imported": "site_bound_by_imported"},
     "data source group_wiki_page": {"commit.author.imported": "author_imported"},
     "data source provider_submission": {"manifest.capabilities": "manifest_capabilities", "mirror_result.capabilities": "mirror_result_capabilities", "submitted_by.imported": "submitted_by_imported"},
     "data source repository_access": {
@@ -287,7 +296,14 @@ RENAME_NESTED: dict[str, dict[str, str]] = {
     "data source repository_release": {"assets.uploader.imported": "uploader_imported"},
     "data source repository_releases": {"items.assets.uploader.imported": "uploader_imported"},
     "data source repository_releases_latest": {"assets.uploader.imported": "uploader_imported"},
+    "data source repository_scanning": {"settings.analyzer_settings.code": "analyzer_settings_code", "settings.analyzer_settings.iac": "analyzer_settings_iac", "settings.analyzer_settings.iac.disable_rules": "iac_disable_rules", "settings.analyzer_settings.iac.exclude": "iac_exclude", "settings.analyzer_settings.secrets": "analyzer_settings_secrets", "settings.analyzer_settings.secrets.disable_rules": "secrets_disable_rules", "settings.analyzer_settings.secrets.exclude": "secrets_exclude"},
+    "data source repository_site": {"opened.by.imported": "by_imported"},
+    "data source repository_sites": {"items.opened.by.imported": "by_imported"},
+    "data source repository_template": {"destinations.problems": "destinations_problems", "manifest.destinations": "manifest_destinations", "manifest.destinations.connections": "destinations_connections", "manifest.destinations.package": "destinations_package", "manifest.destinations.site": "destinations_site"},
+    "data source repository_wiki": {"site_bound_by.imported": "site_bound_by_imported"},
     "data source repository_wiki_page": {"commit.author.imported": "author_imported"},
+    "data source site": {"opened.by.imported": "by_imported"},
+    "data source starters": {"items.destinations.reason": "destinations_reason"},
     "data source team_members": {"members.user.imported": "user_imported"},
     "resource ai_agent_memory": {"history.updated_by": "history_updated_by", "history.updated_by.imported": "updated_by_imported"},
     "resource catalog_service": {"owner.actor.imported": "actor_imported"},
@@ -295,11 +311,17 @@ RENAME_NESTED: dict[str, dict[str, str]] = {
     "resource group_ai_org_squad_memory": {"history.updated_by": "history_updated_by", "history.updated_by.imported": "updated_by_imported"},
     "resource group_approval_policy": {"rules.defined_at": "rules_defined_at", "rules_here.approvers": "rules_here_approvers", "rules_here.approvers.role": "approver_role", "rules_here.approvers.role.at": "role_at", "rules_here.defined_at": "rules_here_defined_at"},
     "resource group_issue_blueprint": {"facets.binding.binding": "criterion"},
+    "resource group_scanning": {"settings.analyzer_settings.code": "analyzer_settings_code", "settings.analyzer_settings.iac": "analyzer_settings_iac", "settings.analyzer_settings.iac.disable_rules": "iac_disable_rules", "settings.analyzer_settings.iac.exclude": "iac_exclude", "settings.analyzer_settings.secrets": "analyzer_settings_secrets", "settings.analyzer_settings.secrets.disable_rules": "secrets_disable_rules", "settings.analyzer_settings.secrets.exclude": "secrets_exclude"},
+    "resource group_site": {"opened.by.imported": "by_imported"},
     "resource group_sso_connection": {"last_test.by.imported": "by_imported"},
+    "resource group_wiki": {"site_bound_by.imported": "site_bound_by_imported"},
     "resource group_wiki_page": {"commit.author.imported": "author_imported"},
     "resource repository_approval_policy": {"rules.defined_at": "rules_defined_at", "rules_here.approvers": "rules_here_approvers", "rules_here.approvers.role": "approver_role", "rules_here.approvers.role.at": "role_at", "rules_here.defined_at": "rules_here_defined_at"},
     "resource repository_issue_blueprint": {"facets.binding.binding": "criterion"},
     "resource repository_release": {"assets.uploader.imported": "uploader_imported"},
+    "resource repository_scanning": {"settings.analyzer_settings.code": "analyzer_settings_code", "settings.analyzer_settings.iac": "analyzer_settings_iac", "settings.analyzer_settings.iac.disable_rules": "iac_disable_rules", "settings.analyzer_settings.iac.exclude": "iac_exclude", "settings.analyzer_settings.secrets": "analyzer_settings_secrets", "settings.analyzer_settings.secrets.disable_rules": "secrets_disable_rules", "settings.analyzer_settings.secrets.exclude": "secrets_exclude"},
+    "resource repository_site": {"opened.by.imported": "by_imported"},
+    "resource repository_wiki": {"site_bound_by.imported": "site_bound_by_imported"},
     "resource repository_wiki_page": {"commit.author.imported": "author_imported"},
     "resource team_member": {"member.user.imported": "user_imported"},
 }
@@ -1346,10 +1368,23 @@ def path_attribute(spec: Spec, name: str, param: dict) -> dict:
 # Attribute types tfplugingen-framework generates a Go type and value for, named after the attribute.
 NESTED_TYPES = {"single_nested", "list_nested", "set_nested", "map_nested"}
 
+# The generated code also declares a variable named after each nested attribute, in camel case, so
+# one of these names doesn't compile.
+GO_KEYWORDS = {
+    "break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto",
+    "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var",
+}
+
 
 def go_name(name: str) -> str:
     """The prefix of the Go types generated for an attribute: FrameworkIdentifier.ToPascalCase."""
     return re.sub(r"^[a-z]|_[a-z0-9]", lambda match: match.group(0).replace("_", "").upper(), name)
+
+
+def is_go_keyword(name: str) -> bool:
+    """Whether the variable the generated code names after an attribute is a Go keyword."""
+    camel = go_name(name)
+    return camel[:1].lower() + camel[1:] in GO_KEYWORDS
 
 
 def nested_attributes(attributes: list[dict], parent: tuple[str, ...] = ()) -> Iterator[tuple[tuple[str, ...], dict, list[dict]]]:
@@ -1398,8 +1433,8 @@ def fix_nested_names(code_spec: dict, report: Report) -> tuple[int, dict[str, di
                 report.problem(what, f"RENAME_NESTED renames {path}, which isn't a nested attribute any more. Fix: remove it from RENAME_NESTED")
                 continue
             attribute, siblings = by_path[path]
-            if counts[go_name(attribute["name"])] < 2:
-                report.problem(what, f"RENAME_NESTED renames {path}, whose name doesn't clash any more. Fix: remove it from RENAME_NESTED")
+            if counts[go_name(attribute["name"])] < 2 and not is_go_keyword(attribute["name"]):
+                report.problem(what, f"RENAME_NESTED renames {path}, whose name doesn't clash or isn't a Go keyword any more. Fix: remove it from RENAME_NESTED")
                 continue
             if any(sibling["name"] == new_name for sibling in siblings):
                 report.problem(what, f"RENAME_NESTED renames {path} to {new_name}, which is already the name of an attribute next to it")
@@ -1418,20 +1453,22 @@ def fix_nested_names(code_spec: dict, report: Report) -> tuple[int, dict[str, di
         for order, (path, attribute, siblings) in enumerate(found):
             groups[go_name(attribute["name"])].append((len(path), order, path, siblings))
         clashes = [sorted(group, key=lambda item: item[:2]) for group in groups.values() if len(group) > 1]
-        if not clashes:
+        keywords = [(path, siblings) for path, attribute, siblings in found if is_go_keyword(attribute["name"])]
+        if not clashes and not keywords:
             continue
         suggestion, taken = dict(kept), set(groups)
-        for group in clashes:
-            for _, _, path, siblings in group[1:]:
-                name = suggest_name(path, siblings, taken)
-                taken.add(go_name(name))
-                suggestion[".".join(path)] = name
-        listed = "; ".join(" and ".join(".".join(path) for _, _, path, _ in group) for group in clashes)
-        report.problem(
-            what,
-            f"nested attributes with the same name generate the same Go types, which doesn't compile: {listed}. "
-            f"Fix: set {json.dumps(what)}: {json.dumps(dict(sorted(suggestion.items())))} in RENAME_NESTED",
-        )
+        for path, siblings in [item[2:] for group in clashes for item in group[1:]] + keywords:
+            name = suggest_name(path, siblings, taken)
+            taken.add(go_name(name))
+            suggestion[".".join(path)] = name
+        problems = []
+        if clashes:
+            listed = "; ".join(" and ".join(".".join(path) for _, _, path, _ in group) for group in clashes)
+            problems.append(f"nested attributes with the same name generate the same Go types, which doesn't compile: {listed}")
+        if keywords:
+            listed = ", ".join(".".join(path) for path, _ in keywords)
+            problems.append(f"nested attributes named after a Go keyword generate a variable of that name, which doesn't compile: {listed}")
+        report.problem(what, f"{'. And '.join(problems)}. Fix: set {json.dumps(what)}: {json.dumps(dict(sorted(suggestion.items())))} in RENAME_NESTED")
     return renamed, json_fields
 
 
@@ -1821,4 +1858,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # unions.py imports UnsupportedSchema from this module by name. Run as a script, that import
+    # would load the module a second time, with an UnsupportedSchema the code here never raises, so
+    # marks_in couldn't catch it.
+    sys.modules.setdefault("generate_generator_config", sys.modules[__name__])
     sys.exit(main())

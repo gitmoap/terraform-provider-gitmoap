@@ -3,13 +3,13 @@
 page_title: "gitmoap_repository_mirror Resource - gitmoap"
 subcategory: ""
 description: |-
-  Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless run_pipelines is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository.
+  Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless run_pipelines is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository. With dry_run=true the answer is the mirror as it would be set, with sync_preview: the branches and tags a sync would create, move and delete if it ran now — on a repository that already has commits, what it would lose. Nothing is stored or synced.
   The token needs import:manage and import:read.
 ---
 
 # gitmoap_repository_mirror (Resource)
 
-Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless `run_pipelines` is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository.
+Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless `run_pipelines` is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository. With `dry_run=true` the answer is the mirror as it would be set, with `sync_preview`: the branches and tags a sync would create, move and delete if it ran now — on a repository that already has commits, what it would lose. Nothing is stored or synced.
 
 The token needs `import:manage` and `import:read`.
 
@@ -60,7 +60,7 @@ resource "gitmoap_repository_mirror" "vendor_sdk" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `interval_minutes` (Number) How often to sync, in minutes. At least the plan's floor; an hour when left out.
-- `run_pipelines` (Boolean) Whether a sync starts this repository's pipelines, as the person who sets the mirror up.
+- `run_pipelines` (Boolean) Whether a sync starts this repository's pipelines, as whoever sets the mirror up.
 On when left out. Every such run is untrusted until a Developer approves its commit.
 - `token` (String, Sensitive) A token that can read the source, when it is private. Kept sealed; never shown again. Or set `token_wo`, to keep it out of the state.
 - `token_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Sets `token` without keeping it in Terraform's plan or state: write-only, with Terraform 1.11 and later. Change `token_wo_version` to send it again.
@@ -80,16 +80,21 @@ sets the mirror again.
 - `set_by` (Attributes) Who did something — a person, a service account or an AI organization's agent — with what a
 client needs to draw and link them, so a page of records names its actors without a lookup each. (see [below for nested schema](#nestedatt--set_by))
 - `source_ahead` (Boolean) Whether the source has moved since the last sync, when that was checked.
+- `sync_preview` (Attributes) What a sync would change if it ran now, to make this repository's branches and tags equal to the source's: counted by kind, and listed — the repository's default branch first, then what would be deleted, moved and created. The sync itself reads the source again when it runs. (see [below for nested schema](#nestedatt--sync_preview))
 
 <a id="nestedatt--set_by"></a>
 ### Nested Schema for `set_by`
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
@@ -111,6 +116,32 @@ Read-Only:
 - `name` (String) Their name on that host, when it gave one.
 - `profile_url` (String) Their profile's address on that host, when it gave one.
 - `source_host` (String) The host they wrote on, such as `github.com`.
+
+
+
+<a id="nestedatt--sync_preview"></a>
+### Nested Schema for `sync_preview`
+
+Read-Only:
+
+- `changes` (Attributes List) The changes, at most two hundred: the default branch's first, then deletions, moves and
+creations, each by name. (see [below for nested schema](#nestedatt--sync_preview--changes))
+- `changes_not_listed` (Number) How many more changes there are than are listed.
+- `created` (Number) How many branches and tags the sync would create.
+- `deleted` (Number) How many it would delete, because the source does not have them.
+- `moved` (Number) How many it would move to the source's commit.
+- `source_default_branch` (String) The source's default branch, when it says. The repository keeps its own default branch: if
+the source has no branch of that name, the sync deletes it.
+
+<a id="nestedatt--sync_preview--changes"></a>
+### Nested Schema for `sync_preview.changes`
+
+Read-Only:
+
+- `after_sha` (String) The commit it would point at: the source's. Absent for a ref the sync would delete.
+- `before_sha` (String) The commit it points at here now. Absent for a ref the sync would create.
+- `change` (String) What a sync does to a ref: `create` one the source has and this repository does not, `move` one both have to the source's commit, `delete` one the source does not have.
+- `ref_name` (String) The ref: `refs/heads/…` or `refs/tags/…`.
 
 ## Import
 

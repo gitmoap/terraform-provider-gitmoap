@@ -51,7 +51,7 @@ outcomes — by key. A squad not named here answers those reads `404`.
 outcomes.
 - `region` (String) Where an organization's model calls are served, and so where its content is processed. Fixed
 when the organization is created.
-- `spend_today_micros` (Number) Usage and fees charged so far today (UTC), in micro-dollars.
+- `spend_today_micros` (Number) Model usage and fees charged so far today (UTC), in micro-euros.
 - `state` (String) An organization's lifecycle: `draft` → `provisioning` → `live` ⇄ `paused` → `retired`.
 - `updated_at` (String)
 
@@ -60,10 +60,14 @@ when the organization is created.
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
@@ -93,12 +97,16 @@ Read-Only:
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `created_by_imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
 brought — and whom nobody here is linked to yet. (see [below for nested schema](#nestedatt--created_by--created_by_imported))
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `kind` (String) A person, a service account or an AI organization's agent — which of the three a principal is,

@@ -35,6 +35,9 @@ data "gitmoap_template" "example" {
 - `key` (String)
 - `kind` (String) What a template is for.
 - `name` (String)
+- `recipe` (Attributes) What a pipeline template builds, for which kinds of project, where it makes the code live, and
+the capabilities its steps use — so a client can tell which recipes suit a repository, and
+which an organization can run, before it offers one. (see [below for nested schema](#nestedatt--recipe))
 - `spdx_id` (String)
 - `summary` (String)
 
@@ -45,3 +48,17 @@ Read-Only:
 
 - `label` (String) What to call it next to the input that fills it in.
 - `name` (String) The placeholder's name — `year` stands for `{{year}}`.
+
+
+<a id="nestedatt--recipe"></a>
+### Nested Schema for `recipe`
+
+Read-Only:
+
+- `capabilities` (List of String) The capabilities its steps use, in the order the file first names them. An organization
+runs the pipeline only with every one of them installed.
+- `destination` (String) Where a repository's line ends: what its last step puts live, and what the person can open
+once it has.
+- `kinds` (List of String) The kinds of project it suits; every kind, `unknown` included, for a pipeline that only
+lints, tests and builds.
+- `toolchain` (String) The toolchain a project is built and tested with.

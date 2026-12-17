@@ -90,7 +90,7 @@ resource "gitmoap_group_approval_rule" "reviewed" {
 
 - `ancestor_group_ids` (List of String)
 - `created_at` (String)
-- `created_by` (String)
+- `created_by` (String) Who created the group: the ID of a person or, for a group inside an organization, of a service account.
 - `full_path` (String)
 - `group_id` (String) Group ID
 - `updated_at` (String)

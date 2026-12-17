@@ -48,6 +48,16 @@ resource "gitmoap_repository" "demo" {
   visibility       = "private"
   purge_on_destroy = true
 }
+
+# A golden path: everyone who can read it can start a new repository from it, which begins with its
+# files. Only an update makes a repository a template, so the provider creates it, then updates it.
+resource "gitmoap_repository" "service_template" {
+  group_id        = data.gitmoap_group_by_path.platform.group_id
+  repository_name = "service-template"
+  description     = "Start a new service here"
+  visibility      = "internal"
+  template        = true
+}
 ```
 
 ### A repository stricter than its group
@@ -361,6 +371,7 @@ says `false`.
 - `pipelines_enabled` (Boolean) Whether pushes, merge requests and schedules start pipeline runs here. A new fork starts
 with this off, so it runs nothing until one of its Maintainers turns it on.
 - `purge_on_destroy` (Boolean) Delete the repository for good on destroy. Otherwise destroying it schedules its deletion: it's gone for everyone at once, but an Owner can restore it for seven days, and until then it keeps its path, so no new repository can take it.
+- `template` (Boolean) Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.
 - `visibility` (String)
 
 ### Read-Only
@@ -369,8 +380,12 @@ with this off, so it runs nothing until one of its Maintainers turns it on.
 - `archived_at` (String) When the repository was archived: from then on it is read-only — it can be read, cloned,
 starred, governed, unarchived or deleted, and nothing else changes it. Absent while it is
 not archived.
+- `clone_url` (String) The repository's HTTPS address, which stock git clones, fetches and pushes with nothing
+else installed: the git host, the repository's full path and `.git`. Show this first.
+Absent while this installation does not serve git over HTTPS, so an address is never
+printed that answers nothing; `remote_url` is always present.
 - `created_at` (String)
-- `created_by` (String)
+- `created_by` (String) Who created the repository: the ID of a person or of a service account.
 - `default_branch` (String)
 - `empty` (Boolean) `true` while the repository has no branch and no tag — from creation until the first push,
 or after every branch and tag has been deleted. There is then no file tree to show: a tree
@@ -381,6 +396,7 @@ repository instead of asking for one.
 public repository, public and internal forks of an internal one. Absent on a private
 repository, because no fork of it is visible to all of its readers.
 - `full_path` (String)
+- `import_state` (String) Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.
 - `last_pushed_at` (String) When the default branch last moved — a push, a web commit, a merge, a fork's copy or sync —
 as the event that moved it says. Absent while it never has, or not since the platform began
 recording it. Never touched by a settings change, which moves `updated_at` instead.

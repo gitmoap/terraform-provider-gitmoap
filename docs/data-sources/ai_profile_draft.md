@@ -36,7 +36,7 @@ data "gitmoap_ai_profile_draft" "example" {
 
 - `brief` (String) What the agent is for, in the person's words: 3 to 500 characters
 - `completed_at` (String) When it was finished.
-- `cost_micros` (Number) What it cost, fee included, in micro-dollars.
+- `cost_micros` (Number) What it cost, fee included, in micro-euros.
 - `created_at` (String) When it was asked for.
 - `failure` (String) Why a draft was not written.
 - `instruction` (String) What the agent is for, in the person's words: 3 to 500 characters

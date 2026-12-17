@@ -3,13 +3,13 @@
 page_title: "gitmoap_repository_service_account Resource - gitmoap"
 subcategory: ""
 description: |-
-  The account holds the access level it is given on the repository — Maintainer at most, never Owner, and never above the caller's own. It gets a generated username and email. Maintainers and above may create one, as people rather than service accounts.
+  The account holds the access level it is given on the repository — any level up to the caller's own, Owner included, and nowhere else. It gets a generated username and email. Maintainers and above may create one, as people rather than service accounts.
   The token needs service_account:create, service_account:read, service_account:update and service_account:delete.
 ---
 
 # gitmoap_repository_service_account (Resource)
 
-The account holds the access level it is given on the repository — Maintainer at most, never Owner, and never above the caller's own. It gets a generated username and email. Maintainers and above may create one, as people rather than service accounts.
+The account holds the access level it is given on the repository — any level up to the caller's own, Owner included, and nowhere else. It gets a generated username and email. Maintainers and above may create one, as people rather than service accounts.
 
 The token needs `service_account:create`, `service_account:read`, `service_account:update` and `service_account:delete`.
 
@@ -32,7 +32,7 @@ resource "gitmoap_repository_service_account" "deployer" {
 
 ### Required
 
-- `access_level` (String)
+- `access_level` (String) The access level it holds on the repository: `guest`, `reporter`, `developer`, `maintainer` or `owner`, up to your own. Only an Owner makes it an Owner.
 - `name` (String)
 - `repo_id` (String) Repository ID
 
@@ -56,10 +56,14 @@ client needs to draw and link them, so a page of records names its actors withou
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import

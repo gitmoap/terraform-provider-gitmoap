@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"regexp"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -44,6 +45,9 @@ func RepositoriesDataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				Description:         "The path of the group whose repositories are listed (mutually exclusive with `group_id`; one is required)",
 				MarkdownDescription: "The path of the group whose repositories are listed (mutually exclusive with `group_id`; one is required)",
+				Validators: []validator.String{
+					stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,98}[a-z0-9])?(/[a-z0-9]([a-z0-9-]{0,98}[a-z0-9])?)*$"), ""),
+				},
 			},
 			"items": schema.ListNestedAttribute{
 				NestedObject: schema.NestedAttributeObject{
@@ -69,7 +73,9 @@ func RepositoriesDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed: true,
 						},
 						"created_by": schema.StringAttribute{
-							Computed: true,
+							Computed:            true,
+							Description:         "Who created the repository: the ID of a person or of a service account.",
+							MarkdownDescription: "Who created the repository: the ID of a person or of a service account.",
 						},
 						"default_branch": schema.StringAttribute{
 							Computed: true,
@@ -164,6 +170,11 @@ func RepositoriesDataSourceSchema(ctx context.Context) schema.Schema {
 						"group_id": schema.StringAttribute{
 							Computed: true,
 						},
+						"import_state": schema.StringAttribute{
+							Computed:            true,
+							Description:         "Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.",
+							MarkdownDescription: "Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.",
+						},
 						"last_pushed_at": schema.StringAttribute{
 							Computed:            true,
 							Description:         "When the default branch last moved — a push, a web commit, a merge, a fork's copy or sync —\nas the event that moved it says. Absent while it never has, or not since the platform began\nrecording it. Never touched by a settings change, which moves `updated_at` instead.",
@@ -197,6 +208,11 @@ func RepositoriesDataSourceSchema(ctx context.Context) schema.Schema {
 						},
 						"stars": schema.Int64Attribute{
 							Computed: true,
+						},
+						"template": schema.BoolAttribute{
+							Computed:            true,
+							Description:         "Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.",
+							MarkdownDescription: "Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.",
 						},
 						"updated_at": schema.StringAttribute{
 							Computed: true,
@@ -485,6 +501,24 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`group_id expected to be basetypes.StringValue, was: %T`, groupIdAttribute))
 	}
 
+	importStateAttribute, ok := attributes["import_state"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`import_state is missing from object`)
+
+		return nil, diags
+	}
+
+	importStateVal, ok := importStateAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`import_state expected to be basetypes.StringValue, was: %T`, importStateAttribute))
+	}
+
 	lastPushedAtAttribute, ok := attributes["last_pushed_at"]
 
 	if !ok {
@@ -629,6 +663,24 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`stars expected to be basetypes.Int64Value, was: %T`, starsAttribute))
 	}
 
+	templateAttribute, ok := attributes["template"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`template is missing from object`)
+
+		return nil, diags
+	}
+
+	templateVal, ok := templateAttribute.(basetypes.BoolValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`template expected to be basetypes.BoolValue, was: %T`, templateAttribute))
+	}
+
 	updatedAtAttribute, ok := attributes["updated_at"]
 
 	if !ok {
@@ -683,6 +735,7 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		ForksCount:       forksCountVal,
 		FullPath:         fullPathVal,
 		GroupId:          groupIdVal,
+		ImportState:      importStateVal,
 		LastPushedAt:     lastPushedAtVal,
 		Listed:           listedVal,
 		MirroredFrom:     mirroredFromVal,
@@ -691,6 +744,7 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		RepositoryName:   repositoryNameVal,
 		SizeBytes:        sizeBytesVal,
 		Stars:            starsVal,
+		Template:         templateVal,
 		UpdatedAt:        updatedAtVal,
 		Visibility:       visibilityVal,
 		state:            attr.ValueStateKnown,
@@ -994,6 +1048,24 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`group_id expected to be basetypes.StringValue, was: %T`, groupIdAttribute))
 	}
 
+	importStateAttribute, ok := attributes["import_state"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`import_state is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	importStateVal, ok := importStateAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`import_state expected to be basetypes.StringValue, was: %T`, importStateAttribute))
+	}
+
 	lastPushedAtAttribute, ok := attributes["last_pushed_at"]
 
 	if !ok {
@@ -1138,6 +1210,24 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`stars expected to be basetypes.Int64Value, was: %T`, starsAttribute))
 	}
 
+	templateAttribute, ok := attributes["template"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`template is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	templateVal, ok := templateAttribute.(basetypes.BoolValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`template expected to be basetypes.BoolValue, was: %T`, templateAttribute))
+	}
+
 	updatedAtAttribute, ok := attributes["updated_at"]
 
 	if !ok {
@@ -1192,6 +1282,7 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		ForksCount:       forksCountVal,
 		FullPath:         fullPathVal,
 		GroupId:          groupIdVal,
+		ImportState:      importStateVal,
 		LastPushedAt:     lastPushedAtVal,
 		Listed:           listedVal,
 		MirroredFrom:     mirroredFromVal,
@@ -1200,6 +1291,7 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		RepositoryName:   repositoryNameVal,
 		SizeBytes:        sizeBytesVal,
 		Stars:            starsVal,
+		Template:         templateVal,
 		UpdatedAt:        updatedAtVal,
 		Visibility:       visibilityVal,
 		state:            attr.ValueStateKnown,
@@ -1287,6 +1379,7 @@ type ItemsValue struct {
 	ForksCount       basetypes.Int64Value  `tfsdk:"forks_count"`
 	FullPath         basetypes.StringValue `tfsdk:"full_path"`
 	GroupId          basetypes.StringValue `tfsdk:"group_id"`
+	ImportState      basetypes.StringValue `tfsdk:"import_state"`
 	LastPushedAt     basetypes.StringValue `tfsdk:"last_pushed_at"`
 	Listed           basetypes.BoolValue   `tfsdk:"listed"`
 	MirroredFrom     basetypes.StringValue `tfsdk:"mirrored_from"`
@@ -1295,13 +1388,14 @@ type ItemsValue struct {
 	RepositoryName   basetypes.StringValue `tfsdk:"repository_name"`
 	SizeBytes        basetypes.Int64Value  `tfsdk:"size_bytes"`
 	Stars            basetypes.Int64Value  `tfsdk:"stars"`
+	Template         basetypes.BoolValue   `tfsdk:"template"`
 	UpdatedAt        basetypes.StringValue `tfsdk:"updated_at"`
 	Visibility       basetypes.StringValue `tfsdk:"visibility"`
 	state            attr.ValueState
 }
 
 func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 23)
+	attrTypes := make(map[string]tftypes.Type, 25)
 
 	var val tftypes.Value
 	var err error
@@ -1323,6 +1417,7 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 	attrTypes["forks_count"] = basetypes.Int64Type{}.TerraformType(ctx)
 	attrTypes["full_path"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["group_id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["import_state"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["last_pushed_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["listed"] = basetypes.BoolType{}.TerraformType(ctx)
 	attrTypes["mirrored_from"] = basetypes.StringType{}.TerraformType(ctx)
@@ -1331,6 +1426,7 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 	attrTypes["repository_name"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["size_bytes"] = basetypes.Int64Type{}.TerraformType(ctx)
 	attrTypes["stars"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["template"] = basetypes.BoolType{}.TerraformType(ctx)
 	attrTypes["updated_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["visibility"] = basetypes.StringType{}.TerraformType(ctx)
 
@@ -1338,7 +1434,7 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 23)
+		vals := make(map[string]tftypes.Value, 25)
 
 		val, err = v.AncestorGroupIds.ToTerraformValue(ctx)
 
@@ -1444,6 +1540,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 		vals["group_id"] = val
 
+		val, err = v.ImportState.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["import_state"] = val
+
 		val, err = v.LastPushedAt.ToTerraformValue(ctx)
 
 		if err != nil {
@@ -1507,6 +1611,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["stars"] = val
+
+		val, err = v.Template.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["template"] = val
 
 		val, err = v.UpdatedAt.ToTerraformValue(ctx)
 
@@ -1605,6 +1717,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"forks_count":       basetypes.Int64Type{},
 			"full_path":         basetypes.StringType{},
 			"group_id":          basetypes.StringType{},
+			"import_state":      basetypes.StringType{},
 			"last_pushed_at":    basetypes.StringType{},
 			"listed":            basetypes.BoolType{},
 			"mirrored_from":     basetypes.StringType{},
@@ -1613,6 +1726,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"repository_name":   basetypes.StringType{},
 			"size_bytes":        basetypes.Int64Type{},
 			"stars":             basetypes.Int64Type{},
+			"template":          basetypes.BoolType{},
 			"updated_at":        basetypes.StringType{},
 			"visibility":        basetypes.StringType{},
 		}), diags
@@ -1636,6 +1750,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 		"forks_count":       basetypes.Int64Type{},
 		"full_path":         basetypes.StringType{},
 		"group_id":          basetypes.StringType{},
+		"import_state":      basetypes.StringType{},
 		"last_pushed_at":    basetypes.StringType{},
 		"listed":            basetypes.BoolType{},
 		"mirrored_from":     basetypes.StringType{},
@@ -1644,6 +1759,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 		"repository_name":   basetypes.StringType{},
 		"size_bytes":        basetypes.Int64Type{},
 		"stars":             basetypes.Int64Type{},
+		"template":          basetypes.BoolType{},
 		"updated_at":        basetypes.StringType{},
 		"visibility":        basetypes.StringType{},
 	}
@@ -1672,6 +1788,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"forks_count":        v.ForksCount,
 			"full_path":          v.FullPath,
 			"group_id":           v.GroupId,
+			"import_state":       v.ImportState,
 			"last_pushed_at":     v.LastPushedAt,
 			"listed":             v.Listed,
 			"mirrored_from":      v.MirroredFrom,
@@ -1680,6 +1797,7 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 			"repository_name":    v.RepositoryName,
 			"size_bytes":         v.SizeBytes,
 			"stars":              v.Stars,
+			"template":           v.Template,
 			"updated_at":         v.UpdatedAt,
 			"visibility":         v.Visibility,
 		})
@@ -1754,6 +1872,10 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.ImportState.Equal(other.ImportState) {
+		return false
+	}
+
 	if !v.LastPushedAt.Equal(other.LastPushedAt) {
 		return false
 	}
@@ -1783,6 +1905,10 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 	}
 
 	if !v.Stars.Equal(other.Stars) {
+		return false
+	}
+
+	if !v.Template.Equal(other.Template) {
 		return false
 	}
 
@@ -1824,6 +1950,7 @@ func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 		"forks_count":       basetypes.Int64Type{},
 		"full_path":         basetypes.StringType{},
 		"group_id":          basetypes.StringType{},
+		"import_state":      basetypes.StringType{},
 		"last_pushed_at":    basetypes.StringType{},
 		"listed":            basetypes.BoolType{},
 		"mirrored_from":     basetypes.StringType{},
@@ -1832,6 +1959,7 @@ func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 		"repository_name":   basetypes.StringType{},
 		"size_bytes":        basetypes.Int64Type{},
 		"stars":             basetypes.Int64Type{},
+		"template":          basetypes.BoolType{},
 		"updated_at":        basetypes.StringType{},
 		"visibility":        basetypes.StringType{},
 	}

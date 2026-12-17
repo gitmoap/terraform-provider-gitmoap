@@ -26,15 +26,31 @@ func GroupImportedIdentitiesDataSourceSchema(ctx context.Context) schema.Schema 
 			"items": schema.ListNestedAttribute{
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
+						"declined_at": schema.StringAttribute{
+							Computed:            true,
+							Description:         "When they declined.",
+							MarkdownDescription: "When they declined.",
+						},
+						"declined_user_id": schema.StringAttribute{
+							Computed: true,
+						},
 						"display_name": schema.StringAttribute{
 							Computed:            true,
 							Description:         "Their name there.",
 							MarkdownDescription: "Their name there.",
 						},
+						"group_id": schema.StringAttribute{
+							Computed: true,
+						},
 						"identity_id": schema.StringAttribute{
 							Computed:            true,
 							Description:         "Identifies an outside author: one account on the service a repository was imported from.",
 							MarkdownDescription: "Identifies an outside author: one account on the service a repository was imported from.",
+						},
+						"linked_at": schema.StringAttribute{
+							Computed:            true,
+							Description:         "When that link was made.",
+							MarkdownDescription: "When that link was made.",
 						},
 						"linked_user_id": schema.StringAttribute{
 							Computed: true,
@@ -44,10 +60,94 @@ func GroupImportedIdentitiesDataSourceSchema(ctx context.Context) schema.Schema 
 							Description:         "Their login there.",
 							MarkdownDescription: "Their login there.",
 						},
+						"organization": schema.StringAttribute{
+							Computed:            true,
+							Description:         "That organization's path — its top-level group's name — for saying where a proposal comes\nfrom to a person who may not be able to open the organization.",
+							MarkdownDescription: "That organization's path — its top-level group's name — for saying where a proposal comes\nfrom to a person who may not be able to open the organization.",
+						},
 						"profile_url": schema.StringAttribute{
 							Computed:            true,
 							Description:         "Their profile's address there.",
 							MarkdownDescription: "Their profile's address there.",
+						},
+						"proposed_at": schema.StringAttribute{
+							Computed:            true,
+							Description:         "When it was proposed.",
+							MarkdownDescription: "When it was proposed.",
+						},
+						"proposed_by": schema.SingleNestedAttribute{
+							Attributes: map[string]schema.Attribute{
+								"avatar_url": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+									MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+								},
+								"email": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+									MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+								},
+								"id": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on\na redacted actor and on an outside author (`imported`).",
+									MarkdownDescription: "The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on\na redacted actor and on an outside author (`imported`).",
+								},
+								"imported": schema.SingleNestedAttribute{
+									Attributes: map[string]schema.Attribute{
+										"identity_id": schema.StringAttribute{
+											Computed:            true,
+											Description:         "The outside author's id among the organization's imported identities.",
+											MarkdownDescription: "The outside author's id among the organization's imported identities.",
+										},
+										"login": schema.StringAttribute{
+											Computed:            true,
+											Description:         "Their login on that host.",
+											MarkdownDescription: "Their login on that host.",
+										},
+										"name": schema.StringAttribute{
+											Computed:            true,
+											Description:         "Their name on that host, when it gave one.",
+											MarkdownDescription: "Their name on that host, when it gave one.",
+										},
+										"profile_url": schema.StringAttribute{
+											Computed:            true,
+											Description:         "Their profile's address on that host, when it gave one.",
+											MarkdownDescription: "Their profile's address on that host, when it gave one.",
+										},
+										"source_host": schema.StringAttribute{
+											Computed:            true,
+											Description:         "The host they wrote on, such as `github.com`.",
+											MarkdownDescription: "The host they wrote on, such as `github.com`.",
+										},
+									},
+									CustomType: ImportedType{
+										ObjectType: types.ObjectType{
+											AttrTypes: ImportedValue{}.AttributeTypes(ctx),
+										},
+									},
+									Computed:            true,
+									Description:         "An author who wrote on another host — a work item, a merge request, a comment, a release an import\nbrought — and whom nobody here is linked to yet.",
+									MarkdownDescription: "An author who wrote on another host — a work item, a merge request, a comment, a release an import\nbrought — and whom nobody here is linked to yet.",
+								},
+								"kind": schema.StringAttribute{
+									Computed:            true,
+									Description:         "A person, a service account or an AI organization's agent — which of the three a principal is,\nand so which page it links to: a person's profile, a service account's page or an agent's page.",
+									MarkdownDescription: "A person, a service account or an AI organization's agent — which of the three a principal is,\nand so which page it links to: a person's profile, a service account's page or an agent's page.",
+								},
+								"username": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The name to show: a person's or service account's username, or an agent's handle (which\nalways ends in `-ai`). `deleted-user` when the actor no longer resolves, `redacted` when the\ncaller may not see who it was. A closed account whose work stays is `closed-` and twelve hex\ndigits, a shape no open account may take, with an address under `.invalid`.",
+									MarkdownDescription: "The name to show: a person's or service account's username, or an agent's handle (which\nalways ends in `-ai`). `deleted-user` when the actor no longer resolves, `redacted` when the\ncaller may not see who it was. A closed account whose work stays is `closed-` and twelve hex\ndigits, a shape no open account may take, with an address under `.invalid`.",
+								},
+							},
+							CustomType: ProposedByType{
+								ObjectType: types.ObjectType{
+									AttrTypes: ProposedByValue{}.AttributeTypes(ctx),
+								},
+							},
+							Computed:            true,
+							Description:         "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
+							MarkdownDescription: "Who did something — a person, a service account or an AI organization's agent — with what a\nclient needs to draw and link them, so a page of records names its actors without a lookup each.",
 						},
 						"proposed_user_id": schema.StringAttribute{
 							Computed: true,
@@ -104,6 +204,42 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 
 	attributes := in.Attributes()
 
+	declinedAtAttribute, ok := attributes["declined_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`declined_at is missing from object`)
+
+		return nil, diags
+	}
+
+	declinedAtVal, ok := declinedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`declined_at expected to be basetypes.StringValue, was: %T`, declinedAtAttribute))
+	}
+
+	declinedUserIdAttribute, ok := attributes["declined_user_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`declined_user_id is missing from object`)
+
+		return nil, diags
+	}
+
+	declinedUserIdVal, ok := declinedUserIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`declined_user_id expected to be basetypes.StringValue, was: %T`, declinedUserIdAttribute))
+	}
+
 	displayNameAttribute, ok := attributes["display_name"]
 
 	if !ok {
@@ -122,6 +258,24 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`display_name expected to be basetypes.StringValue, was: %T`, displayNameAttribute))
 	}
 
+	groupIdAttribute, ok := attributes["group_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`group_id is missing from object`)
+
+		return nil, diags
+	}
+
+	groupIdVal, ok := groupIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`group_id expected to be basetypes.StringValue, was: %T`, groupIdAttribute))
+	}
+
 	identityIdAttribute, ok := attributes["identity_id"]
 
 	if !ok {
@@ -138,6 +292,24 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	linkedAtAttribute, ok := attributes["linked_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`linked_at is missing from object`)
+
+		return nil, diags
+	}
+
+	linkedAtVal, ok := linkedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`linked_at expected to be basetypes.StringValue, was: %T`, linkedAtAttribute))
 	}
 
 	linkedUserIdAttribute, ok := attributes["linked_user_id"]
@@ -176,6 +348,24 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
 	}
 
+	organizationAttribute, ok := attributes["organization"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`organization is missing from object`)
+
+		return nil, diags
+	}
+
+	organizationVal, ok := organizationAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`organization expected to be basetypes.StringValue, was: %T`, organizationAttribute))
+	}
+
 	profileUrlAttribute, ok := attributes["profile_url"]
 
 	if !ok {
@@ -192,6 +382,42 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	proposedAtAttribute, ok := attributes["proposed_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`proposed_at is missing from object`)
+
+		return nil, diags
+	}
+
+	proposedAtVal, ok := proposedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`proposed_at expected to be basetypes.StringValue, was: %T`, proposedAtAttribute))
+	}
+
+	proposedByAttribute, ok := attributes["proposed_by"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`proposed_by is missing from object`)
+
+		return nil, diags
+	}
+
+	proposedByVal, ok := proposedByAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`proposed_by expected to be basetypes.ObjectValue, was: %T`, proposedByAttribute))
 	}
 
 	proposedUserIdAttribute, ok := attributes["proposed_user_id"]
@@ -235,11 +461,18 @@ func (t ItemsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue
 	}
 
 	return ItemsValue{
+		DeclinedAt:     declinedAtVal,
+		DeclinedUserId: declinedUserIdVal,
 		DisplayName:    displayNameVal,
+		GroupId:        groupIdVal,
 		IdentityId:     identityIdVal,
+		LinkedAt:       linkedAtVal,
 		LinkedUserId:   linkedUserIdVal,
 		Login:          loginVal,
+		Organization:   organizationVal,
 		ProfileUrl:     profileUrlVal,
+		ProposedAt:     proposedAtVal,
+		ProposedBy:     proposedByVal,
 		ProposedUserId: proposedUserIdVal,
 		SourceHost:     sourceHostVal,
 		state:          attr.ValueStateKnown,
@@ -309,6 +542,42 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		return NewItemsValueUnknown(), diags
 	}
 
+	declinedAtAttribute, ok := attributes["declined_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`declined_at is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	declinedAtVal, ok := declinedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`declined_at expected to be basetypes.StringValue, was: %T`, declinedAtAttribute))
+	}
+
+	declinedUserIdAttribute, ok := attributes["declined_user_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`declined_user_id is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	declinedUserIdVal, ok := declinedUserIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`declined_user_id expected to be basetypes.StringValue, was: %T`, declinedUserIdAttribute))
+	}
+
 	displayNameAttribute, ok := attributes["display_name"]
 
 	if !ok {
@@ -327,6 +596,24 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`display_name expected to be basetypes.StringValue, was: %T`, displayNameAttribute))
 	}
 
+	groupIdAttribute, ok := attributes["group_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`group_id is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	groupIdVal, ok := groupIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`group_id expected to be basetypes.StringValue, was: %T`, groupIdAttribute))
+	}
+
 	identityIdAttribute, ok := attributes["identity_id"]
 
 	if !ok {
@@ -343,6 +630,24 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	linkedAtAttribute, ok := attributes["linked_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`linked_at is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	linkedAtVal, ok := linkedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`linked_at expected to be basetypes.StringValue, was: %T`, linkedAtAttribute))
 	}
 
 	linkedUserIdAttribute, ok := attributes["linked_user_id"]
@@ -381,6 +686,24 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
 	}
 
+	organizationAttribute, ok := attributes["organization"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`organization is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	organizationVal, ok := organizationAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`organization expected to be basetypes.StringValue, was: %T`, organizationAttribute))
+	}
+
 	profileUrlAttribute, ok := attributes["profile_url"]
 
 	if !ok {
@@ -397,6 +720,42 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	proposedAtAttribute, ok := attributes["proposed_at"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`proposed_at is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	proposedAtVal, ok := proposedAtAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`proposed_at expected to be basetypes.StringValue, was: %T`, proposedAtAttribute))
+	}
+
+	proposedByAttribute, ok := attributes["proposed_by"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`proposed_by is missing from object`)
+
+		return NewItemsValueUnknown(), diags
+	}
+
+	proposedByVal, ok := proposedByAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`proposed_by expected to be basetypes.ObjectValue, was: %T`, proposedByAttribute))
 	}
 
 	proposedUserIdAttribute, ok := attributes["proposed_user_id"]
@@ -440,11 +799,18 @@ func NewItemsValue(attributeTypes map[string]attr.Type, attributes map[string]at
 	}
 
 	return ItemsValue{
+		DeclinedAt:     declinedAtVal,
+		DeclinedUserId: declinedUserIdVal,
 		DisplayName:    displayNameVal,
+		GroupId:        groupIdVal,
 		IdentityId:     identityIdVal,
+		LinkedAt:       linkedAtVal,
 		LinkedUserId:   linkedUserIdVal,
 		Login:          loginVal,
+		Organization:   organizationVal,
 		ProfileUrl:     profileUrlVal,
+		ProposedAt:     proposedAtVal,
+		ProposedBy:     proposedByVal,
 		ProposedUserId: proposedUserIdVal,
 		SourceHost:     sourceHostVal,
 		state:          attr.ValueStateKnown,
@@ -519,27 +885,43 @@ func (t ItemsType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = ItemsValue{}
 
 type ItemsValue struct {
+	DeclinedAt     basetypes.StringValue `tfsdk:"declined_at"`
+	DeclinedUserId basetypes.StringValue `tfsdk:"declined_user_id"`
 	DisplayName    basetypes.StringValue `tfsdk:"display_name"`
+	GroupId        basetypes.StringValue `tfsdk:"group_id"`
 	IdentityId     basetypes.StringValue `tfsdk:"identity_id"`
+	LinkedAt       basetypes.StringValue `tfsdk:"linked_at"`
 	LinkedUserId   basetypes.StringValue `tfsdk:"linked_user_id"`
 	Login          basetypes.StringValue `tfsdk:"login"`
+	Organization   basetypes.StringValue `tfsdk:"organization"`
 	ProfileUrl     basetypes.StringValue `tfsdk:"profile_url"`
+	ProposedAt     basetypes.StringValue `tfsdk:"proposed_at"`
+	ProposedBy     basetypes.ObjectValue `tfsdk:"proposed_by"`
 	ProposedUserId basetypes.StringValue `tfsdk:"proposed_user_id"`
 	SourceHost     basetypes.StringValue `tfsdk:"source_host"`
 	state          attr.ValueState
 }
 
 func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 7)
+	attrTypes := make(map[string]tftypes.Type, 14)
 
 	var val tftypes.Value
 	var err error
 
+	attrTypes["declined_at"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["declined_user_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["display_name"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["group_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["identity_id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["linked_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["linked_user_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["login"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["organization"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["profile_url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["proposed_at"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["proposed_by"] = basetypes.ObjectType{
+		AttrTypes: ProposedByValue{}.AttributeTypes(ctx),
+	}.TerraformType(ctx)
 	attrTypes["proposed_user_id"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["source_host"] = basetypes.StringType{}.TerraformType(ctx)
 
@@ -547,7 +929,23 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 7)
+		vals := make(map[string]tftypes.Value, 14)
+
+		val, err = v.DeclinedAt.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["declined_at"] = val
+
+		val, err = v.DeclinedUserId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["declined_user_id"] = val
 
 		val, err = v.DisplayName.ToTerraformValue(ctx)
 
@@ -557,6 +955,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 		vals["display_name"] = val
 
+		val, err = v.GroupId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["group_id"] = val
+
 		val, err = v.IdentityId.ToTerraformValue(ctx)
 
 		if err != nil {
@@ -564,6 +970,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["identity_id"] = val
+
+		val, err = v.LinkedAt.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["linked_at"] = val
 
 		val, err = v.LinkedUserId.ToTerraformValue(ctx)
 
@@ -581,6 +995,14 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 
 		vals["login"] = val
 
+		val, err = v.Organization.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["organization"] = val
+
 		val, err = v.ProfileUrl.ToTerraformValue(ctx)
 
 		if err != nil {
@@ -588,6 +1010,22 @@ func (v ItemsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error)
 		}
 
 		vals["profile_url"] = val
+
+		val, err = v.ProposedAt.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["proposed_at"] = val
+
+		val, err = v.ProposedBy.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["proposed_by"] = val
 
 		val, err = v.ProposedUserId.ToTerraformValue(ctx)
 
@@ -634,12 +1072,42 @@ func (v ItemsValue) String() string {
 func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
+	var proposedBy basetypes.ObjectValue
+
+	if v.ProposedBy.IsNull() {
+		proposedBy = types.ObjectNull(
+			ProposedByValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if v.ProposedBy.IsUnknown() {
+		proposedBy = types.ObjectUnknown(
+			ProposedByValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if !v.ProposedBy.IsNull() && !v.ProposedBy.IsUnknown() {
+		proposedBy = types.ObjectValueMust(
+			ProposedByValue{}.AttributeTypes(ctx),
+			v.ProposedBy.Attributes(),
+		)
+	}
+
 	attributeTypes := map[string]attr.Type{
+		"declined_at":      basetypes.StringType{},
+		"declined_user_id": basetypes.StringType{},
 		"display_name":     basetypes.StringType{},
+		"group_id":         basetypes.StringType{},
 		"identity_id":      basetypes.StringType{},
+		"linked_at":        basetypes.StringType{},
 		"linked_user_id":   basetypes.StringType{},
 		"login":            basetypes.StringType{},
+		"organization":     basetypes.StringType{},
 		"profile_url":      basetypes.StringType{},
+		"proposed_at":      basetypes.StringType{},
+		"proposed_by": basetypes.ObjectType{
+			AttrTypes: ProposedByValue{}.AttributeTypes(ctx),
+		},
 		"proposed_user_id": basetypes.StringType{},
 		"source_host":      basetypes.StringType{},
 	}
@@ -655,11 +1123,18 @@ func (v ItemsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, d
 	objVal, diags := types.ObjectValue(
 		attributeTypes,
 		map[string]attr.Value{
+			"declined_at":      v.DeclinedAt,
+			"declined_user_id": v.DeclinedUserId,
 			"display_name":     v.DisplayName,
+			"group_id":         v.GroupId,
 			"identity_id":      v.IdentityId,
+			"linked_at":        v.LinkedAt,
 			"linked_user_id":   v.LinkedUserId,
 			"login":            v.Login,
+			"organization":     v.Organization,
 			"profile_url":      v.ProfileUrl,
+			"proposed_at":      v.ProposedAt,
+			"proposed_by":      proposedBy,
 			"proposed_user_id": v.ProposedUserId,
 			"source_host":      v.SourceHost,
 		})
@@ -682,11 +1157,27 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 		return true
 	}
 
+	if !v.DeclinedAt.Equal(other.DeclinedAt) {
+		return false
+	}
+
+	if !v.DeclinedUserId.Equal(other.DeclinedUserId) {
+		return false
+	}
+
 	if !v.DisplayName.Equal(other.DisplayName) {
 		return false
 	}
 
+	if !v.GroupId.Equal(other.GroupId) {
+		return false
+	}
+
 	if !v.IdentityId.Equal(other.IdentityId) {
+		return false
+	}
+
+	if !v.LinkedAt.Equal(other.LinkedAt) {
 		return false
 	}
 
@@ -698,7 +1189,19 @@ func (v ItemsValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.Organization.Equal(other.Organization) {
+		return false
+	}
+
 	if !v.ProfileUrl.Equal(other.ProfileUrl) {
+		return false
+	}
+
+	if !v.ProposedAt.Equal(other.ProposedAt) {
+		return false
+	}
+
+	if !v.ProposedBy.Equal(other.ProposedBy) {
 		return false
 	}
 
@@ -723,12 +1226,1191 @@ func (v ItemsValue) Type(ctx context.Context) attr.Type {
 
 func (v ItemsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
+		"declined_at":      basetypes.StringType{},
+		"declined_user_id": basetypes.StringType{},
 		"display_name":     basetypes.StringType{},
+		"group_id":         basetypes.StringType{},
 		"identity_id":      basetypes.StringType{},
+		"linked_at":        basetypes.StringType{},
 		"linked_user_id":   basetypes.StringType{},
 		"login":            basetypes.StringType{},
+		"organization":     basetypes.StringType{},
 		"profile_url":      basetypes.StringType{},
+		"proposed_at":      basetypes.StringType{},
+		"proposed_by": basetypes.ObjectType{
+			AttrTypes: ProposedByValue{}.AttributeTypes(ctx),
+		},
 		"proposed_user_id": basetypes.StringType{},
 		"source_host":      basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = ProposedByType{}
+
+type ProposedByType struct {
+	basetypes.ObjectType
+}
+
+func (t ProposedByType) Equal(o attr.Type) bool {
+	other, ok := o.(ProposedByType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t ProposedByType) String() string {
+	return "ProposedByType"
+}
+
+func (t ProposedByType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	avatarUrlAttribute, ok := attributes["avatar_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`avatar_url is missing from object`)
+
+		return nil, diags
+	}
+
+	avatarUrlVal, ok := avatarUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`avatar_url expected to be basetypes.StringValue, was: %T`, avatarUrlAttribute))
+	}
+
+	emailAttribute, ok := attributes["email"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`email is missing from object`)
+
+		return nil, diags
+	}
+
+	emailVal, ok := emailAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`email expected to be basetypes.StringValue, was: %T`, emailAttribute))
+	}
+
+	idAttribute, ok := attributes["id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`id is missing from object`)
+
+		return nil, diags
+	}
+
+	idVal, ok := idAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`id expected to be basetypes.StringValue, was: %T`, idAttribute))
+	}
+
+	importedAttribute, ok := attributes["imported"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`imported is missing from object`)
+
+		return nil, diags
+	}
+
+	importedVal, ok := importedAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`imported expected to be basetypes.ObjectValue, was: %T`, importedAttribute))
+	}
+
+	kindAttribute, ok := attributes["kind"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kind is missing from object`)
+
+		return nil, diags
+	}
+
+	kindVal, ok := kindAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kind expected to be basetypes.StringValue, was: %T`, kindAttribute))
+	}
+
+	usernameAttribute, ok := attributes["username"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`username is missing from object`)
+
+		return nil, diags
+	}
+
+	usernameVal, ok := usernameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`username expected to be basetypes.StringValue, was: %T`, usernameAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return ProposedByValue{
+		AvatarUrl: avatarUrlVal,
+		Email:     emailVal,
+		Id:        idVal,
+		Imported:  importedVal,
+		Kind:      kindVal,
+		Username:  usernameVal,
+		state:     attr.ValueStateKnown,
+	}, diags
+}
+
+func NewProposedByValueNull() ProposedByValue {
+	return ProposedByValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewProposedByValueUnknown() ProposedByValue {
+	return ProposedByValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewProposedByValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (ProposedByValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing ProposedByValue Attribute Value",
+				"While creating a ProposedByValue value, a missing attribute value was detected. "+
+					"A ProposedByValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ProposedByValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid ProposedByValue Attribute Type",
+				"While creating a ProposedByValue value, an invalid attribute value was detected. "+
+					"A ProposedByValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ProposedByValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("ProposedByValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra ProposedByValue Attribute Value",
+				"While creating a ProposedByValue value, an extra attribute value was detected. "+
+					"A ProposedByValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra ProposedByValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewProposedByValueUnknown(), diags
+	}
+
+	avatarUrlAttribute, ok := attributes["avatar_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`avatar_url is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	avatarUrlVal, ok := avatarUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`avatar_url expected to be basetypes.StringValue, was: %T`, avatarUrlAttribute))
+	}
+
+	emailAttribute, ok := attributes["email"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`email is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	emailVal, ok := emailAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`email expected to be basetypes.StringValue, was: %T`, emailAttribute))
+	}
+
+	idAttribute, ok := attributes["id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`id is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	idVal, ok := idAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`id expected to be basetypes.StringValue, was: %T`, idAttribute))
+	}
+
+	importedAttribute, ok := attributes["imported"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`imported is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	importedVal, ok := importedAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`imported expected to be basetypes.ObjectValue, was: %T`, importedAttribute))
+	}
+
+	kindAttribute, ok := attributes["kind"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`kind is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	kindVal, ok := kindAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`kind expected to be basetypes.StringValue, was: %T`, kindAttribute))
+	}
+
+	usernameAttribute, ok := attributes["username"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`username is missing from object`)
+
+		return NewProposedByValueUnknown(), diags
+	}
+
+	usernameVal, ok := usernameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`username expected to be basetypes.StringValue, was: %T`, usernameAttribute))
+	}
+
+	if diags.HasError() {
+		return NewProposedByValueUnknown(), diags
+	}
+
+	return ProposedByValue{
+		AvatarUrl: avatarUrlVal,
+		Email:     emailVal,
+		Id:        idVal,
+		Imported:  importedVal,
+		Kind:      kindVal,
+		Username:  usernameVal,
+		state:     attr.ValueStateKnown,
+	}, diags
+}
+
+func NewProposedByValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) ProposedByValue {
+	object, diags := NewProposedByValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewProposedByValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t ProposedByType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewProposedByValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewProposedByValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewProposedByValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewProposedByValueMust(ProposedByValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t ProposedByType) ValueType(ctx context.Context) attr.Value {
+	return ProposedByValue{}
+}
+
+var _ basetypes.ObjectValuable = ProposedByValue{}
+
+type ProposedByValue struct {
+	AvatarUrl basetypes.StringValue `tfsdk:"avatar_url"`
+	Email     basetypes.StringValue `tfsdk:"email"`
+	Id        basetypes.StringValue `tfsdk:"id"`
+	Imported  basetypes.ObjectValue `tfsdk:"imported"`
+	Kind      basetypes.StringValue `tfsdk:"kind"`
+	Username  basetypes.StringValue `tfsdk:"username"`
+	state     attr.ValueState
+}
+
+func (v ProposedByValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 6)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["avatar_url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["email"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["imported"] = basetypes.ObjectType{
+		AttrTypes: ImportedValue{}.AttributeTypes(ctx),
+	}.TerraformType(ctx)
+	attrTypes["kind"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["username"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 6)
+
+		val, err = v.AvatarUrl.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["avatar_url"] = val
+
+		val, err = v.Email.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["email"] = val
+
+		val, err = v.Id.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["id"] = val
+
+		val, err = v.Imported.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["imported"] = val
+
+		val, err = v.Kind.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["kind"] = val
+
+		val, err = v.Username.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["username"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v ProposedByValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v ProposedByValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v ProposedByValue) String() string {
+	return "ProposedByValue"
+}
+
+func (v ProposedByValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	var imported basetypes.ObjectValue
+
+	if v.Imported.IsNull() {
+		imported = types.ObjectNull(
+			ImportedValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if v.Imported.IsUnknown() {
+		imported = types.ObjectUnknown(
+			ImportedValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if !v.Imported.IsNull() && !v.Imported.IsUnknown() {
+		imported = types.ObjectValueMust(
+			ImportedValue{}.AttributeTypes(ctx),
+			v.Imported.Attributes(),
+		)
+	}
+
+	attributeTypes := map[string]attr.Type{
+		"avatar_url": basetypes.StringType{},
+		"email":      basetypes.StringType{},
+		"id":         basetypes.StringType{},
+		"imported": basetypes.ObjectType{
+			AttrTypes: ImportedValue{}.AttributeTypes(ctx),
+		},
+		"kind":     basetypes.StringType{},
+		"username": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"avatar_url": v.AvatarUrl,
+			"email":      v.Email,
+			"id":         v.Id,
+			"imported":   imported,
+			"kind":       v.Kind,
+			"username":   v.Username,
+		})
+
+	return objVal, diags
+}
+
+func (v ProposedByValue) Equal(o attr.Value) bool {
+	other, ok := o.(ProposedByValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.AvatarUrl.Equal(other.AvatarUrl) {
+		return false
+	}
+
+	if !v.Email.Equal(other.Email) {
+		return false
+	}
+
+	if !v.Id.Equal(other.Id) {
+		return false
+	}
+
+	if !v.Imported.Equal(other.Imported) {
+		return false
+	}
+
+	if !v.Kind.Equal(other.Kind) {
+		return false
+	}
+
+	if !v.Username.Equal(other.Username) {
+		return false
+	}
+
+	return true
+}
+
+func (v ProposedByValue) Type(ctx context.Context) attr.Type {
+	return ProposedByType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v ProposedByValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"avatar_url": basetypes.StringType{},
+		"email":      basetypes.StringType{},
+		"id":         basetypes.StringType{},
+		"imported": basetypes.ObjectType{
+			AttrTypes: ImportedValue{}.AttributeTypes(ctx),
+		},
+		"kind":     basetypes.StringType{},
+		"username": basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = ImportedType{}
+
+type ImportedType struct {
+	basetypes.ObjectType
+}
+
+func (t ImportedType) Equal(o attr.Type) bool {
+	other, ok := o.(ImportedType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t ImportedType) String() string {
+	return "ImportedType"
+}
+
+func (t ImportedType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	identityIdAttribute, ok := attributes["identity_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`identity_id is missing from object`)
+
+		return nil, diags
+	}
+
+	identityIdVal, ok := identityIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	loginAttribute, ok := attributes["login"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`login is missing from object`)
+
+		return nil, diags
+	}
+
+	loginVal, ok := loginAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
+	}
+
+	nameAttribute, ok := attributes["name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`name is missing from object`)
+
+		return nil, diags
+	}
+
+	nameVal, ok := nameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
+	}
+
+	profileUrlAttribute, ok := attributes["profile_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`profile_url is missing from object`)
+
+		return nil, diags
+	}
+
+	profileUrlVal, ok := profileUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	sourceHostAttribute, ok := attributes["source_host"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_host is missing from object`)
+
+		return nil, diags
+	}
+
+	sourceHostVal, ok := sourceHostAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_host expected to be basetypes.StringValue, was: %T`, sourceHostAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return ImportedValue{
+		IdentityId: identityIdVal,
+		Login:      loginVal,
+		Name:       nameVal,
+		ProfileUrl: profileUrlVal,
+		SourceHost: sourceHostVal,
+		state:      attr.ValueStateKnown,
+	}, diags
+}
+
+func NewImportedValueNull() ImportedValue {
+	return ImportedValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewImportedValueUnknown() ImportedValue {
+	return ImportedValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewImportedValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (ImportedValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing ImportedValue Attribute Value",
+				"While creating a ImportedValue value, a missing attribute value was detected. "+
+					"A ImportedValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ImportedValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid ImportedValue Attribute Type",
+				"While creating a ImportedValue value, an invalid attribute value was detected. "+
+					"A ImportedValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ImportedValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("ImportedValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra ImportedValue Attribute Value",
+				"While creating a ImportedValue value, an extra attribute value was detected. "+
+					"A ImportedValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra ImportedValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewImportedValueUnknown(), diags
+	}
+
+	identityIdAttribute, ok := attributes["identity_id"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`identity_id is missing from object`)
+
+		return NewImportedValueUnknown(), diags
+	}
+
+	identityIdVal, ok := identityIdAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`identity_id expected to be basetypes.StringValue, was: %T`, identityIdAttribute))
+	}
+
+	loginAttribute, ok := attributes["login"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`login is missing from object`)
+
+		return NewImportedValueUnknown(), diags
+	}
+
+	loginVal, ok := loginAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`login expected to be basetypes.StringValue, was: %T`, loginAttribute))
+	}
+
+	nameAttribute, ok := attributes["name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`name is missing from object`)
+
+		return NewImportedValueUnknown(), diags
+	}
+
+	nameVal, ok := nameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
+	}
+
+	profileUrlAttribute, ok := attributes["profile_url"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`profile_url is missing from object`)
+
+		return NewImportedValueUnknown(), diags
+	}
+
+	profileUrlVal, ok := profileUrlAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`profile_url expected to be basetypes.StringValue, was: %T`, profileUrlAttribute))
+	}
+
+	sourceHostAttribute, ok := attributes["source_host"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_host is missing from object`)
+
+		return NewImportedValueUnknown(), diags
+	}
+
+	sourceHostVal, ok := sourceHostAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_host expected to be basetypes.StringValue, was: %T`, sourceHostAttribute))
+	}
+
+	if diags.HasError() {
+		return NewImportedValueUnknown(), diags
+	}
+
+	return ImportedValue{
+		IdentityId: identityIdVal,
+		Login:      loginVal,
+		Name:       nameVal,
+		ProfileUrl: profileUrlVal,
+		SourceHost: sourceHostVal,
+		state:      attr.ValueStateKnown,
+	}, diags
+}
+
+func NewImportedValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) ImportedValue {
+	object, diags := NewImportedValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewImportedValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t ImportedType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewImportedValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewImportedValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewImportedValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewImportedValueMust(ImportedValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t ImportedType) ValueType(ctx context.Context) attr.Value {
+	return ImportedValue{}
+}
+
+var _ basetypes.ObjectValuable = ImportedValue{}
+
+type ImportedValue struct {
+	IdentityId basetypes.StringValue `tfsdk:"identity_id"`
+	Login      basetypes.StringValue `tfsdk:"login"`
+	Name       basetypes.StringValue `tfsdk:"name"`
+	ProfileUrl basetypes.StringValue `tfsdk:"profile_url"`
+	SourceHost basetypes.StringValue `tfsdk:"source_host"`
+	state      attr.ValueState
+}
+
+func (v ImportedValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 5)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["identity_id"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["login"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["name"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["profile_url"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["source_host"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 5)
+
+		val, err = v.IdentityId.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["identity_id"] = val
+
+		val, err = v.Login.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["login"] = val
+
+		val, err = v.Name.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["name"] = val
+
+		val, err = v.ProfileUrl.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["profile_url"] = val
+
+		val, err = v.SourceHost.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["source_host"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v ImportedValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v ImportedValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v ImportedValue) String() string {
+	return "ImportedValue"
+}
+
+func (v ImportedValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributeTypes := map[string]attr.Type{
+		"identity_id": basetypes.StringType{},
+		"login":       basetypes.StringType{},
+		"name":        basetypes.StringType{},
+		"profile_url": basetypes.StringType{},
+		"source_host": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"identity_id": v.IdentityId,
+			"login":       v.Login,
+			"name":        v.Name,
+			"profile_url": v.ProfileUrl,
+			"source_host": v.SourceHost,
+		})
+
+	return objVal, diags
+}
+
+func (v ImportedValue) Equal(o attr.Value) bool {
+	other, ok := o.(ImportedValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.IdentityId.Equal(other.IdentityId) {
+		return false
+	}
+
+	if !v.Login.Equal(other.Login) {
+		return false
+	}
+
+	if !v.Name.Equal(other.Name) {
+		return false
+	}
+
+	if !v.ProfileUrl.Equal(other.ProfileUrl) {
+		return false
+	}
+
+	if !v.SourceHost.Equal(other.SourceHost) {
+		return false
+	}
+
+	return true
+}
+
+func (v ImportedValue) Type(ctx context.Context) attr.Type {
+	return ImportedType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v ImportedValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"identity_id": basetypes.StringType{},
+		"login":       basetypes.StringType{},
+		"name":        basetypes.StringType{},
+		"profile_url": basetypes.StringType{},
+		"source_host": basetypes.StringType{},
 	}
 }

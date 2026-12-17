@@ -56,10 +56,14 @@ read, and is refused with a `409` if the blueprint changed since.
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
@@ -109,7 +113,7 @@ Read-Only:
 - `criterion` (Attributes) What a criterion is bound to — the condition the platform checks on its behalf. A criterion with
 no binding is a manual checkbox.
 
-`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`. (see [below for nested schema](#nestedatt--facets--binding--criterion))
+`kind` says which applies: `test`, with `suite`, `test_id`; `metric`, with `name`, `op`, `threshold`, `unit`; `coverage`, with `min_pct`, `path_glob`; `node`, with `node_id`; `scorecard_check`, with `check_key`, `scorecard_id`; `finding`, with `finding_id`, `finding_number`, `repository_id`. (see [below for nested schema](#nestedatt--facets--binding--criterion))
 - `mode` (String)
 
 <a id="nestedatt--facets--binding--criterion"></a>
@@ -118,12 +122,15 @@ no binding is a manual checkbox.
 Read-Only:
 
 - `check_key` (String)
+- `finding_id` (String) A finding's id: one problem a scanner found, kept once per repository.
+- `finding_number` (Number) A finding's number in its repository, never reused: finding 412 of acme/platform/api.
 - `kind` (String)
 - `min_pct` (Number)
 - `name` (String)
 - `node_id` (String)
 - `op` (String) How a measurement is compared against its threshold.
 - `path_glob` (String)
+- `repository_id` (String)
 - `scorecard_id` (String)
 - `suite` (String)
 - `test_id` (String)

@@ -70,6 +70,48 @@ func RepositoryImportDataSourceSchema(ctx context.Context) schema.Schema {
 						Description:         "Releases brought.",
 						MarkdownDescription: "Releases brought.",
 					},
+					"totals": schema.SingleNestedAttribute{
+						Attributes: map[string]schema.Attribute{
+							"comments": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Comments to bring.",
+								MarkdownDescription: "Comments to bring.",
+							},
+							"labels": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Labels to bring.",
+								MarkdownDescription: "Labels to bring.",
+							},
+							"merge_requests": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Merge requests — pull requests on GitHub and Bitbucket — to bring.",
+								MarkdownDescription: "Merge requests — pull requests on GitHub and Bitbucket — to bring.",
+							},
+							"milestones": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Milestones to bring.",
+								MarkdownDescription: "Milestones to bring.",
+							},
+							"releases": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Releases to bring.",
+								MarkdownDescription: "Releases to bring.",
+							},
+							"work_items": schema.Int64Attribute{
+								Computed:            true,
+								Description:         "Work items to bring.",
+								MarkdownDescription: "Work items to bring.",
+							},
+						},
+						CustomType: TotalsType{
+							ObjectType: types.ObjectType{
+								AttrTypes: TotalsValue{}.AttributeTypes(ctx),
+							},
+						},
+						Computed:            true,
+						Description:         "How many of each kind there are to bring. A kind's total is `null` until it is known: the work items' and merge requests' when the import starts reading them, from what the source says it holds; every other kind's once all of it has been read, when the total is what arrived. A kind the source has none of — Bitbucket's labels, milestones and releases — is `0`. The source's own count can differ from what arrives: the report says what was not brought.",
+						MarkdownDescription: "How many of each kind there are to bring. A kind's total is `null` until it is known: the work items' and merge requests' when the import starts reading them, from what the source says it holds; every other kind's once all of it has been read, when the total is what arrived. A kind the source has none of — Bitbucket's labels, milestones and releases — is `0`. The source's own count can differ from what arrives: the report says what was not brought.",
+					},
 					"work_items": schema.Int64Attribute{
 						Computed:            true,
 						Description:         "Work items brought.",
@@ -82,8 +124,8 @@ func RepositoryImportDataSourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 				Computed:            true,
-				Description:         "How many of each kind an import has brought so far.",
-				MarkdownDescription: "How many of each kind an import has brought so far.",
+				Description:         "How many of each kind an import has brought so far, and beside them how many there are to bring.",
+				MarkdownDescription: "How many of each kind an import has brought so far, and beside them how many there are to bring.",
 			},
 			"repo_id": schema.StringAttribute{
 				Required:            true,
@@ -153,13 +195,13 @@ func RepositoryImportDataSourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -381,6 +423,24 @@ func (t ProgressType) ValueFromObject(ctx context.Context, in basetypes.ObjectVa
 			fmt.Sprintf(`releases expected to be basetypes.Int64Value, was: %T`, releasesAttribute))
 	}
 
+	totalsAttribute, ok := attributes["totals"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`totals is missing from object`)
+
+		return nil, diags
+	}
+
+	totalsVal, ok := totalsAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`totals expected to be basetypes.ObjectValue, was: %T`, totalsAttribute))
+	}
+
 	workItemsAttribute, ok := attributes["work_items"]
 
 	if !ok {
@@ -409,6 +469,7 @@ func (t ProgressType) ValueFromObject(ctx context.Context, in basetypes.ObjectVa
 		MergeRequests: mergeRequestsVal,
 		Milestones:    milestonesVal,
 		Releases:      releasesVal,
+		Totals:        totalsVal,
 		WorkItems:     workItemsVal,
 		state:         attr.ValueStateKnown,
 	}, diags
@@ -567,6 +628,24 @@ func NewProgressValue(attributeTypes map[string]attr.Type, attributes map[string
 			fmt.Sprintf(`releases expected to be basetypes.Int64Value, was: %T`, releasesAttribute))
 	}
 
+	totalsAttribute, ok := attributes["totals"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`totals is missing from object`)
+
+		return NewProgressValueUnknown(), diags
+	}
+
+	totalsVal, ok := totalsAttribute.(basetypes.ObjectValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`totals expected to be basetypes.ObjectValue, was: %T`, totalsAttribute))
+	}
+
 	workItemsAttribute, ok := attributes["work_items"]
 
 	if !ok {
@@ -595,6 +674,7 @@ func NewProgressValue(attributeTypes map[string]attr.Type, attributes map[string
 		MergeRequests: mergeRequestsVal,
 		Milestones:    milestonesVal,
 		Releases:      releasesVal,
+		Totals:        totalsVal,
 		WorkItems:     workItemsVal,
 		state:         attr.ValueStateKnown,
 	}, diags
@@ -668,6 +748,649 @@ func (t ProgressType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = ProgressValue{}
 
 type ProgressValue struct {
+	Comments      basetypes.Int64Value  `tfsdk:"comments"`
+	Labels        basetypes.Int64Value  `tfsdk:"labels"`
+	MergeRequests basetypes.Int64Value  `tfsdk:"merge_requests"`
+	Milestones    basetypes.Int64Value  `tfsdk:"milestones"`
+	Releases      basetypes.Int64Value  `tfsdk:"releases"`
+	Totals        basetypes.ObjectValue `tfsdk:"totals"`
+	WorkItems     basetypes.Int64Value  `tfsdk:"work_items"`
+	state         attr.ValueState
+}
+
+func (v ProgressValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 7)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["comments"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["labels"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["merge_requests"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["milestones"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["releases"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["totals"] = basetypes.ObjectType{
+		AttrTypes: TotalsValue{}.AttributeTypes(ctx),
+	}.TerraformType(ctx)
+	attrTypes["work_items"] = basetypes.Int64Type{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 7)
+
+		val, err = v.Comments.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["comments"] = val
+
+		val, err = v.Labels.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["labels"] = val
+
+		val, err = v.MergeRequests.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["merge_requests"] = val
+
+		val, err = v.Milestones.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["milestones"] = val
+
+		val, err = v.Releases.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["releases"] = val
+
+		val, err = v.Totals.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["totals"] = val
+
+		val, err = v.WorkItems.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["work_items"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v ProgressValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v ProgressValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v ProgressValue) String() string {
+	return "ProgressValue"
+}
+
+func (v ProgressValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	var totals basetypes.ObjectValue
+
+	if v.Totals.IsNull() {
+		totals = types.ObjectNull(
+			TotalsValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if v.Totals.IsUnknown() {
+		totals = types.ObjectUnknown(
+			TotalsValue{}.AttributeTypes(ctx),
+		)
+	}
+
+	if !v.Totals.IsNull() && !v.Totals.IsUnknown() {
+		totals = types.ObjectValueMust(
+			TotalsValue{}.AttributeTypes(ctx),
+			v.Totals.Attributes(),
+		)
+	}
+
+	attributeTypes := map[string]attr.Type{
+		"comments":       basetypes.Int64Type{},
+		"labels":         basetypes.Int64Type{},
+		"merge_requests": basetypes.Int64Type{},
+		"milestones":     basetypes.Int64Type{},
+		"releases":       basetypes.Int64Type{},
+		"totals": basetypes.ObjectType{
+			AttrTypes: TotalsValue{}.AttributeTypes(ctx),
+		},
+		"work_items": basetypes.Int64Type{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"comments":       v.Comments,
+			"labels":         v.Labels,
+			"merge_requests": v.MergeRequests,
+			"milestones":     v.Milestones,
+			"releases":       v.Releases,
+			"totals":         totals,
+			"work_items":     v.WorkItems,
+		})
+
+	return objVal, diags
+}
+
+func (v ProgressValue) Equal(o attr.Value) bool {
+	other, ok := o.(ProgressValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.Comments.Equal(other.Comments) {
+		return false
+	}
+
+	if !v.Labels.Equal(other.Labels) {
+		return false
+	}
+
+	if !v.MergeRequests.Equal(other.MergeRequests) {
+		return false
+	}
+
+	if !v.Milestones.Equal(other.Milestones) {
+		return false
+	}
+
+	if !v.Releases.Equal(other.Releases) {
+		return false
+	}
+
+	if !v.Totals.Equal(other.Totals) {
+		return false
+	}
+
+	if !v.WorkItems.Equal(other.WorkItems) {
+		return false
+	}
+
+	return true
+}
+
+func (v ProgressValue) Type(ctx context.Context) attr.Type {
+	return ProgressType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v ProgressValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"comments":       basetypes.Int64Type{},
+		"labels":         basetypes.Int64Type{},
+		"merge_requests": basetypes.Int64Type{},
+		"milestones":     basetypes.Int64Type{},
+		"releases":       basetypes.Int64Type{},
+		"totals": basetypes.ObjectType{
+			AttrTypes: TotalsValue{}.AttributeTypes(ctx),
+		},
+		"work_items": basetypes.Int64Type{},
+	}
+}
+
+var _ basetypes.ObjectTypable = TotalsType{}
+
+type TotalsType struct {
+	basetypes.ObjectType
+}
+
+func (t TotalsType) Equal(o attr.Type) bool {
+	other, ok := o.(TotalsType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t TotalsType) String() string {
+	return "TotalsType"
+}
+
+func (t TotalsType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	commentsAttribute, ok := attributes["comments"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`comments is missing from object`)
+
+		return nil, diags
+	}
+
+	commentsVal, ok := commentsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`comments expected to be basetypes.Int64Value, was: %T`, commentsAttribute))
+	}
+
+	labelsAttribute, ok := attributes["labels"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`labels is missing from object`)
+
+		return nil, diags
+	}
+
+	labelsVal, ok := labelsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`labels expected to be basetypes.Int64Value, was: %T`, labelsAttribute))
+	}
+
+	mergeRequestsAttribute, ok := attributes["merge_requests"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`merge_requests is missing from object`)
+
+		return nil, diags
+	}
+
+	mergeRequestsVal, ok := mergeRequestsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`merge_requests expected to be basetypes.Int64Value, was: %T`, mergeRequestsAttribute))
+	}
+
+	milestonesAttribute, ok := attributes["milestones"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`milestones is missing from object`)
+
+		return nil, diags
+	}
+
+	milestonesVal, ok := milestonesAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`milestones expected to be basetypes.Int64Value, was: %T`, milestonesAttribute))
+	}
+
+	releasesAttribute, ok := attributes["releases"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`releases is missing from object`)
+
+		return nil, diags
+	}
+
+	releasesVal, ok := releasesAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`releases expected to be basetypes.Int64Value, was: %T`, releasesAttribute))
+	}
+
+	workItemsAttribute, ok := attributes["work_items"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`work_items is missing from object`)
+
+		return nil, diags
+	}
+
+	workItemsVal, ok := workItemsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`work_items expected to be basetypes.Int64Value, was: %T`, workItemsAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return TotalsValue{
+		Comments:      commentsVal,
+		Labels:        labelsVal,
+		MergeRequests: mergeRequestsVal,
+		Milestones:    milestonesVal,
+		Releases:      releasesVal,
+		WorkItems:     workItemsVal,
+		state:         attr.ValueStateKnown,
+	}, diags
+}
+
+func NewTotalsValueNull() TotalsValue {
+	return TotalsValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewTotalsValueUnknown() TotalsValue {
+	return TotalsValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewTotalsValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (TotalsValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing TotalsValue Attribute Value",
+				"While creating a TotalsValue value, a missing attribute value was detected. "+
+					"A TotalsValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("TotalsValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid TotalsValue Attribute Type",
+				"While creating a TotalsValue value, an invalid attribute value was detected. "+
+					"A TotalsValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("TotalsValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("TotalsValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra TotalsValue Attribute Value",
+				"While creating a TotalsValue value, an extra attribute value was detected. "+
+					"A TotalsValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra TotalsValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewTotalsValueUnknown(), diags
+	}
+
+	commentsAttribute, ok := attributes["comments"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`comments is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	commentsVal, ok := commentsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`comments expected to be basetypes.Int64Value, was: %T`, commentsAttribute))
+	}
+
+	labelsAttribute, ok := attributes["labels"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`labels is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	labelsVal, ok := labelsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`labels expected to be basetypes.Int64Value, was: %T`, labelsAttribute))
+	}
+
+	mergeRequestsAttribute, ok := attributes["merge_requests"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`merge_requests is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	mergeRequestsVal, ok := mergeRequestsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`merge_requests expected to be basetypes.Int64Value, was: %T`, mergeRequestsAttribute))
+	}
+
+	milestonesAttribute, ok := attributes["milestones"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`milestones is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	milestonesVal, ok := milestonesAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`milestones expected to be basetypes.Int64Value, was: %T`, milestonesAttribute))
+	}
+
+	releasesAttribute, ok := attributes["releases"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`releases is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	releasesVal, ok := releasesAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`releases expected to be basetypes.Int64Value, was: %T`, releasesAttribute))
+	}
+
+	workItemsAttribute, ok := attributes["work_items"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`work_items is missing from object`)
+
+		return NewTotalsValueUnknown(), diags
+	}
+
+	workItemsVal, ok := workItemsAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`work_items expected to be basetypes.Int64Value, was: %T`, workItemsAttribute))
+	}
+
+	if diags.HasError() {
+		return NewTotalsValueUnknown(), diags
+	}
+
+	return TotalsValue{
+		Comments:      commentsVal,
+		Labels:        labelsVal,
+		MergeRequests: mergeRequestsVal,
+		Milestones:    milestonesVal,
+		Releases:      releasesVal,
+		WorkItems:     workItemsVal,
+		state:         attr.ValueStateKnown,
+	}, diags
+}
+
+func NewTotalsValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) TotalsValue {
+	object, diags := NewTotalsValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewTotalsValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t TotalsType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewTotalsValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewTotalsValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewTotalsValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewTotalsValueMust(TotalsValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t TotalsType) ValueType(ctx context.Context) attr.Value {
+	return TotalsValue{}
+}
+
+var _ basetypes.ObjectValuable = TotalsValue{}
+
+type TotalsValue struct {
 	Comments      basetypes.Int64Value `tfsdk:"comments"`
 	Labels        basetypes.Int64Value `tfsdk:"labels"`
 	MergeRequests basetypes.Int64Value `tfsdk:"merge_requests"`
@@ -677,7 +1400,7 @@ type ProgressValue struct {
 	state         attr.ValueState
 }
 
-func (v ProgressValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+func (v TotalsValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
 	attrTypes := make(map[string]tftypes.Type, 6)
 
 	var val tftypes.Value
@@ -758,19 +1481,19 @@ func (v ProgressValue) ToTerraformValue(ctx context.Context) (tftypes.Value, err
 	}
 }
 
-func (v ProgressValue) IsNull() bool {
+func (v TotalsValue) IsNull() bool {
 	return v.state == attr.ValueStateNull
 }
 
-func (v ProgressValue) IsUnknown() bool {
+func (v TotalsValue) IsUnknown() bool {
 	return v.state == attr.ValueStateUnknown
 }
 
-func (v ProgressValue) String() string {
-	return "ProgressValue"
+func (v TotalsValue) String() string {
+	return "TotalsValue"
 }
 
-func (v ProgressValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+func (v TotalsValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	attributeTypes := map[string]attr.Type{
@@ -804,8 +1527,8 @@ func (v ProgressValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue
 	return objVal, diags
 }
 
-func (v ProgressValue) Equal(o attr.Value) bool {
-	other, ok := o.(ProgressValue)
+func (v TotalsValue) Equal(o attr.Value) bool {
+	other, ok := o.(TotalsValue)
 
 	if !ok {
 		return false
@@ -846,15 +1569,15 @@ func (v ProgressValue) Equal(o attr.Value) bool {
 	return true
 }
 
-func (v ProgressValue) Type(ctx context.Context) attr.Type {
-	return ProgressType{
+func (v TotalsValue) Type(ctx context.Context) attr.Type {
+	return TotalsType{
 		basetypes.ObjectType{
 			AttrTypes: v.AttributeTypes(ctx),
 		},
 	}
 }
 
-func (v ProgressValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+func (v TotalsValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
 		"comments":       basetypes.Int64Type{},
 		"labels":         basetypes.Int64Type{},

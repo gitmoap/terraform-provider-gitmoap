@@ -60,7 +60,7 @@ it, for its workspace to start from: the newer of its last checkpoint and its la
 - `claimed_into_session_id` (String)
 - `continuation_id` (String)
 - `continues_session_id` (String)
-- `cost_micros` (Number) Settled spend, fee included, in micro-dollars.
+- `cost_micros` (Number) Settled spend, fee included, in micro-euros.
 - `created_at` (String)
 - `ended_at` (String)
 - `instruction` (String)

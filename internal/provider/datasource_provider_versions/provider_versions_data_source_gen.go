@@ -170,6 +170,12 @@ func ProviderVersionsDataSourceSchema(ctx context.Context) schema.Schema {
 									"requires_docker": schema.BoolAttribute{
 										Computed: true,
 									},
+									"run_token_scopes": schema.ListAttribute{
+										ElementType:         types.StringType,
+										Computed:            true,
+										Description:         "The scopes of the short-lived token a step of this capability receives to publish to\nGitmoap itself, when the step is bound to an environment that requires approval or limits\nwhich refs deploy to it. Empty for most capabilities, which receive no such token.",
+										MarkdownDescription: "The scopes of the short-lived token a step of this capability receives to publish to\nGitmoap itself, when the step is bound to an environment that requires approval or limits\nwhich refs deploy to it. Empty for most capabilities, which receive no such token.",
+									},
 									"source_image_ref": schema.StringAttribute{
 										Computed:            true,
 										Description:         "For a verified provider, the image's location in its publisher's registry before gitmoap\ncopied it. Absent for providers gitmoap builds itself.",
@@ -1700,6 +1706,24 @@ func (t CapabilitiesType) ValueFromObject(ctx context.Context, in basetypes.Obje
 			fmt.Sprintf(`requires_docker expected to be basetypes.BoolValue, was: %T`, requiresDockerAttribute))
 	}
 
+	runTokenScopesAttribute, ok := attributes["run_token_scopes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`run_token_scopes is missing from object`)
+
+		return nil, diags
+	}
+
+	runTokenScopesVal, ok := runTokenScopesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`run_token_scopes expected to be basetypes.ListValue, was: %T`, runTokenScopesAttribute))
+	}
+
 	sourceImageRefAttribute, ok := attributes["source_image_ref"]
 
 	if !ok {
@@ -1754,6 +1778,7 @@ func (t CapabilitiesType) ValueFromObject(ctx context.Context, in basetypes.Obje
 		Name:                  nameVal,
 		Outputs:               outputsVal,
 		RequiresDocker:        requiresDockerVal,
+		RunTokenScopes:        runTokenScopesVal,
 		SourceImageRef:        sourceImageRefVal,
 		StageType:             stageTypeVal,
 		state:                 attr.ValueStateKnown,
@@ -2057,6 +2082,24 @@ func NewCapabilitiesValue(attributeTypes map[string]attr.Type, attributes map[st
 			fmt.Sprintf(`requires_docker expected to be basetypes.BoolValue, was: %T`, requiresDockerAttribute))
 	}
 
+	runTokenScopesAttribute, ok := attributes["run_token_scopes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`run_token_scopes is missing from object`)
+
+		return NewCapabilitiesValueUnknown(), diags
+	}
+
+	runTokenScopesVal, ok := runTokenScopesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`run_token_scopes expected to be basetypes.ListValue, was: %T`, runTokenScopesAttribute))
+	}
+
 	sourceImageRefAttribute, ok := attributes["source_image_ref"]
 
 	if !ok {
@@ -2111,6 +2154,7 @@ func NewCapabilitiesValue(attributeTypes map[string]attr.Type, attributes map[st
 		Name:                  nameVal,
 		Outputs:               outputsVal,
 		RequiresDocker:        requiresDockerVal,
+		RunTokenScopes:        runTokenScopesVal,
 		SourceImageRef:        sourceImageRefVal,
 		StageType:             stageTypeVal,
 		state:                 attr.ValueStateKnown,
@@ -2198,13 +2242,14 @@ type CapabilitiesValue struct {
 	Name                  basetypes.StringValue `tfsdk:"name"`
 	Outputs               basetypes.ListValue   `tfsdk:"outputs"`
 	RequiresDocker        basetypes.BoolValue   `tfsdk:"requires_docker"`
+	RunTokenScopes        basetypes.ListValue   `tfsdk:"run_token_scopes"`
 	SourceImageRef        basetypes.StringValue `tfsdk:"source_image_ref"`
 	StageType             basetypes.StringValue `tfsdk:"stage_type"`
 	state                 attr.ValueState
 }
 
 func (v CapabilitiesValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 15)
+	attrTypes := make(map[string]tftypes.Type, 16)
 
 	var val tftypes.Value
 	var err error
@@ -2230,6 +2275,9 @@ func (v CapabilitiesValue) ToTerraformValue(ctx context.Context) (tftypes.Value,
 		ElemType: OutputsValue{}.Type(ctx),
 	}.TerraformType(ctx)
 	attrTypes["requires_docker"] = basetypes.BoolType{}.TerraformType(ctx)
+	attrTypes["run_token_scopes"] = basetypes.ListType{
+		ElemType: types.StringType,
+	}.TerraformType(ctx)
 	attrTypes["source_image_ref"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["stage_type"] = basetypes.StringType{}.TerraformType(ctx)
 
@@ -2237,7 +2285,7 @@ func (v CapabilitiesValue) ToTerraformValue(ctx context.Context) (tftypes.Value,
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 15)
+		vals := make(map[string]tftypes.Value, 16)
 
 		val, err = v.Bindable.ToTerraformValue(ctx)
 
@@ -2342,6 +2390,14 @@ func (v CapabilitiesValue) ToTerraformValue(ctx context.Context) (tftypes.Value,
 		}
 
 		vals["requires_docker"] = val
+
+		val, err = v.RunTokenScopes.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["run_token_scopes"] = val
 
 		val, err = v.SourceImageRef.ToTerraformValue(ctx)
 
@@ -2509,7 +2565,53 @@ func (v CapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes.ObjectV
 			"outputs": basetypes.ListType{
 				ElemType: OutputsValue{}.Type(ctx),
 			},
-			"requires_docker":  basetypes.BoolType{},
+			"requires_docker": basetypes.BoolType{},
+			"run_token_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"source_image_ref": basetypes.StringType{},
+			"stage_type":       basetypes.StringType{},
+		}), diags
+	}
+
+	var runTokenScopesVal basetypes.ListValue
+	switch {
+	case v.RunTokenScopes.IsUnknown():
+		runTokenScopesVal = types.ListUnknown(types.StringType)
+	case v.RunTokenScopes.IsNull():
+		runTokenScopesVal = types.ListNull(types.StringType)
+	default:
+		var d diag.Diagnostics
+		runTokenScopesVal, d = types.ListValue(types.StringType, v.RunTokenScopes.Elements())
+		diags.Append(d...)
+	}
+
+	if diags.HasError() {
+		return types.ObjectUnknown(map[string]attr.Type{
+			"bindable": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"cache_enabled":           basetypes.BoolType{},
+			"capability_id":           basetypes.StringType{},
+			"config_schema":           basetypes.StringType{},
+			"default_timeout_seconds": basetypes.Int64Type{},
+			"description":             basetypes.StringType{},
+			"image_digest":            basetypes.StringType{},
+			"image_uri":               basetypes.StringType{},
+			"input_groups": basetypes.ListType{
+				ElemType: InputGroupsValue{}.Type(ctx),
+			},
+			"inputs": basetypes.ListType{
+				ElemType: InputsValue{}.Type(ctx),
+			},
+			"name": basetypes.StringType{},
+			"outputs": basetypes.ListType{
+				ElemType: OutputsValue{}.Type(ctx),
+			},
+			"requires_docker": basetypes.BoolType{},
+			"run_token_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"source_image_ref": basetypes.StringType{},
 			"stage_type":       basetypes.StringType{},
 		}), diags
@@ -2536,7 +2638,10 @@ func (v CapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes.ObjectV
 		"outputs": basetypes.ListType{
 			ElemType: OutputsValue{}.Type(ctx),
 		},
-		"requires_docker":  basetypes.BoolType{},
+		"requires_docker": basetypes.BoolType{},
+		"run_token_scopes": basetypes.ListType{
+			ElemType: types.StringType,
+		},
 		"source_image_ref": basetypes.StringType{},
 		"stage_type":       basetypes.StringType{},
 	}
@@ -2565,6 +2670,7 @@ func (v CapabilitiesValue) ToObjectValue(ctx context.Context) (basetypes.ObjectV
 			"name":                    v.Name,
 			"outputs":                 outputs,
 			"requires_docker":         v.RequiresDocker,
+			"run_token_scopes":        runTokenScopesVal,
 			"source_image_ref":        v.SourceImageRef,
 			"stage_type":              v.StageType,
 		})
@@ -2639,6 +2745,10 @@ func (v CapabilitiesValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.RunTokenScopes.Equal(other.RunTokenScopes) {
+		return false
+	}
+
 	if !v.SourceImageRef.Equal(other.SourceImageRef) {
 		return false
 	}
@@ -2680,7 +2790,10 @@ func (v CapabilitiesValue) AttributeTypes(ctx context.Context) map[string]attr.T
 		"outputs": basetypes.ListType{
 			ElemType: OutputsValue{}.Type(ctx),
 		},
-		"requires_docker":  basetypes.BoolType{},
+		"requires_docker": basetypes.BoolType{},
+		"run_token_scopes": basetypes.ListType{
+			ElemType: types.StringType,
+		},
 		"source_image_ref": basetypes.StringType{},
 		"stage_type":       basetypes.StringType{},
 	}

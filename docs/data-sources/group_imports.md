@@ -46,7 +46,7 @@ Read-Only:
 - `finished_at` (String) When it ended.
 - `full_path` (String) The repository's path.
 - `import_id` (String) Identifies an import of a repository from another host.
-- `progress` (Attributes) How many of each kind an import has brought so far. (see [below for nested schema](#nestedatt--items--progress))
+- `progress` (Attributes) How many of each kind an import has brought so far, and beside them how many there are to bring. (see [below for nested schema](#nestedatt--items--progress))
 - `report` (Attributes) What an import did not bring as it was. A review's comments arrive as comments; a review's approval never arrives, since an approval here is given here. (see [below for nested schema](#nestedatt--items--report))
 - `repository_id` (String)
 - `requested_by` (Attributes) Who did something — a person, a service account or an AI organization's agent — with what a
@@ -66,7 +66,21 @@ Read-Only:
 - `merge_requests` (Number) Merge requests brought.
 - `milestones` (Number) Milestones brought.
 - `releases` (Number) Releases brought.
+- `totals` (Attributes) How many of each kind there are to bring. A kind's total is `null` until it is known: the work items' and merge requests' when the import starts reading them, from what the source says it holds; every other kind's once all of it has been read, when the total is what arrived. A kind the source has none of — Bitbucket's labels, milestones and releases — is `0`. The source's own count can differ from what arrives: the report says what was not brought. (see [below for nested schema](#nestedatt--items--progress--totals))
 - `work_items` (Number) Work items brought.
+
+<a id="nestedatt--items--progress--totals"></a>
+### Nested Schema for `items.progress.totals`
+
+Read-Only:
+
+- `comments` (Number) Comments to bring.
+- `labels` (Number) Labels to bring.
+- `merge_requests` (Number) Merge requests — pull requests on GitHub and Bitbucket — to bring.
+- `milestones` (Number) Milestones to bring.
+- `releases` (Number) Releases to bring.
+- `work_items` (Number) Work items to bring.
+
 
 
 <a id="nestedatt--items--report"></a>
@@ -98,10 +112,14 @@ Read-Only:
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import

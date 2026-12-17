@@ -22,9 +22,6 @@ func RepositoryTagResourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"commit": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
-					"author_avatar_url": schema.StringAttribute{
-						Computed: true,
-					},
 					"author_email": schema.StringAttribute{
 						Computed: true,
 					},
@@ -38,9 +35,6 @@ func RepositoryTagResourceSchema(ctx context.Context) schema.Schema {
 						Computed: true,
 					},
 					"committed_at": schema.StringAttribute{
-						Computed: true,
-					},
-					"committer_avatar_url": schema.StringAttribute{
 						Computed: true,
 					},
 					"committer_email": schema.StringAttribute{
@@ -168,24 +162,6 @@ func (t CommitType) ValueFromObject(ctx context.Context, in basetypes.ObjectValu
 
 	attributes := in.Attributes()
 
-	authorAvatarUrlAttribute, ok := attributes["author_avatar_url"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`author_avatar_url is missing from object`)
-
-		return nil, diags
-	}
-
-	authorAvatarUrlVal, ok := authorAvatarUrlAttribute.(basetypes.StringValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`author_avatar_url expected to be basetypes.StringValue, was: %T`, authorAvatarUrlAttribute))
-	}
-
 	authorEmailAttribute, ok := attributes["author_email"]
 
 	if !ok {
@@ -274,24 +250,6 @@ func (t CommitType) ValueFromObject(ctx context.Context, in basetypes.ObjectValu
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`committed_at expected to be basetypes.StringValue, was: %T`, committedAtAttribute))
-	}
-
-	committerAvatarUrlAttribute, ok := attributes["committer_avatar_url"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`committer_avatar_url is missing from object`)
-
-		return nil, diags
-	}
-
-	committerAvatarUrlVal, ok := committerAvatarUrlAttribute.(basetypes.StringValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`committer_avatar_url expected to be basetypes.StringValue, was: %T`, committerAvatarUrlAttribute))
 	}
 
 	committerEmailAttribute, ok := attributes["committer_email"]
@@ -443,22 +401,20 @@ func (t CommitType) ValueFromObject(ctx context.Context, in basetypes.ObjectValu
 	}
 
 	return CommitValue{
-		AuthorAvatarUrl:    authorAvatarUrlVal,
-		AuthorEmail:        authorEmailVal,
-		AuthorName:         authorNameVal,
-		AuthoredAt:         authoredAtVal,
-		CommitSha:          commitShaVal,
-		CommittedAt:        committedAtVal,
-		CommitterAvatarUrl: committerAvatarUrlVal,
-		CommitterEmail:     committerEmailVal,
-		CommitterName:      committerNameVal,
-		Message:            messageVal,
-		ParentShas:         parentShasVal,
-		RepositoryId:       repositoryIdVal,
-		ShortSha:           shortShaVal,
-		Tags:               tagsVal,
-		Title:              titleVal,
-		state:              attr.ValueStateKnown,
+		AuthorEmail:    authorEmailVal,
+		AuthorName:     authorNameVal,
+		AuthoredAt:     authoredAtVal,
+		CommitSha:      commitShaVal,
+		CommittedAt:    committedAtVal,
+		CommitterEmail: committerEmailVal,
+		CommitterName:  committerNameVal,
+		Message:        messageVal,
+		ParentShas:     parentShasVal,
+		RepositoryId:   repositoryIdVal,
+		ShortSha:       shortShaVal,
+		Tags:           tagsVal,
+		Title:          titleVal,
+		state:          attr.ValueStateKnown,
 	}, diags
 }
 
@@ -525,24 +481,6 @@ func NewCommitValue(attributeTypes map[string]attr.Type, attributes map[string]a
 		return NewCommitValueUnknown(), diags
 	}
 
-	authorAvatarUrlAttribute, ok := attributes["author_avatar_url"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`author_avatar_url is missing from object`)
-
-		return NewCommitValueUnknown(), diags
-	}
-
-	authorAvatarUrlVal, ok := authorAvatarUrlAttribute.(basetypes.StringValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`author_avatar_url expected to be basetypes.StringValue, was: %T`, authorAvatarUrlAttribute))
-	}
-
 	authorEmailAttribute, ok := attributes["author_email"]
 
 	if !ok {
@@ -631,24 +569,6 @@ func NewCommitValue(attributeTypes map[string]attr.Type, attributes map[string]a
 		diags.AddError(
 			"Attribute Wrong Type",
 			fmt.Sprintf(`committed_at expected to be basetypes.StringValue, was: %T`, committedAtAttribute))
-	}
-
-	committerAvatarUrlAttribute, ok := attributes["committer_avatar_url"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`committer_avatar_url is missing from object`)
-
-		return NewCommitValueUnknown(), diags
-	}
-
-	committerAvatarUrlVal, ok := committerAvatarUrlAttribute.(basetypes.StringValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`committer_avatar_url expected to be basetypes.StringValue, was: %T`, committerAvatarUrlAttribute))
 	}
 
 	committerEmailAttribute, ok := attributes["committer_email"]
@@ -800,22 +720,20 @@ func NewCommitValue(attributeTypes map[string]attr.Type, attributes map[string]a
 	}
 
 	return CommitValue{
-		AuthorAvatarUrl:    authorAvatarUrlVal,
-		AuthorEmail:        authorEmailVal,
-		AuthorName:         authorNameVal,
-		AuthoredAt:         authoredAtVal,
-		CommitSha:          commitShaVal,
-		CommittedAt:        committedAtVal,
-		CommitterAvatarUrl: committerAvatarUrlVal,
-		CommitterEmail:     committerEmailVal,
-		CommitterName:      committerNameVal,
-		Message:            messageVal,
-		ParentShas:         parentShasVal,
-		RepositoryId:       repositoryIdVal,
-		ShortSha:           shortShaVal,
-		Tags:               tagsVal,
-		Title:              titleVal,
-		state:              attr.ValueStateKnown,
+		AuthorEmail:    authorEmailVal,
+		AuthorName:     authorNameVal,
+		AuthoredAt:     authoredAtVal,
+		CommitSha:      commitShaVal,
+		CommittedAt:    committedAtVal,
+		CommitterEmail: committerEmailVal,
+		CommitterName:  committerNameVal,
+		Message:        messageVal,
+		ParentShas:     parentShasVal,
+		RepositoryId:   repositoryIdVal,
+		ShortSha:       shortShaVal,
+		Tags:           tagsVal,
+		Title:          titleVal,
+		state:          attr.ValueStateKnown,
 	}, diags
 }
 
@@ -887,37 +805,33 @@ func (t CommitType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = CommitValue{}
 
 type CommitValue struct {
-	AuthorAvatarUrl    basetypes.StringValue `tfsdk:"author_avatar_url"`
-	AuthorEmail        basetypes.StringValue `tfsdk:"author_email"`
-	AuthorName         basetypes.StringValue `tfsdk:"author_name"`
-	AuthoredAt         basetypes.StringValue `tfsdk:"authored_at"`
-	CommitSha          basetypes.StringValue `tfsdk:"commit_sha"`
-	CommittedAt        basetypes.StringValue `tfsdk:"committed_at"`
-	CommitterAvatarUrl basetypes.StringValue `tfsdk:"committer_avatar_url"`
-	CommitterEmail     basetypes.StringValue `tfsdk:"committer_email"`
-	CommitterName      basetypes.StringValue `tfsdk:"committer_name"`
-	Message            basetypes.StringValue `tfsdk:"message"`
-	ParentShas         basetypes.ListValue   `tfsdk:"parent_shas"`
-	RepositoryId       basetypes.StringValue `tfsdk:"repository_id"`
-	ShortSha           basetypes.StringValue `tfsdk:"short_sha"`
-	Tags               basetypes.ListValue   `tfsdk:"tags"`
-	Title              basetypes.StringValue `tfsdk:"title"`
-	state              attr.ValueState
+	AuthorEmail    basetypes.StringValue `tfsdk:"author_email"`
+	AuthorName     basetypes.StringValue `tfsdk:"author_name"`
+	AuthoredAt     basetypes.StringValue `tfsdk:"authored_at"`
+	CommitSha      basetypes.StringValue `tfsdk:"commit_sha"`
+	CommittedAt    basetypes.StringValue `tfsdk:"committed_at"`
+	CommitterEmail basetypes.StringValue `tfsdk:"committer_email"`
+	CommitterName  basetypes.StringValue `tfsdk:"committer_name"`
+	Message        basetypes.StringValue `tfsdk:"message"`
+	ParentShas     basetypes.ListValue   `tfsdk:"parent_shas"`
+	RepositoryId   basetypes.StringValue `tfsdk:"repository_id"`
+	ShortSha       basetypes.StringValue `tfsdk:"short_sha"`
+	Tags           basetypes.ListValue   `tfsdk:"tags"`
+	Title          basetypes.StringValue `tfsdk:"title"`
+	state          attr.ValueState
 }
 
 func (v CommitValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 15)
+	attrTypes := make(map[string]tftypes.Type, 13)
 
 	var val tftypes.Value
 	var err error
 
-	attrTypes["author_avatar_url"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["author_email"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["author_name"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["authored_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["commit_sha"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["committed_at"] = basetypes.StringType{}.TerraformType(ctx)
-	attrTypes["committer_avatar_url"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["committer_email"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["committer_name"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["message"] = basetypes.StringType{}.TerraformType(ctx)
@@ -935,15 +849,7 @@ func (v CommitValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 15)
-
-		val, err = v.AuthorAvatarUrl.ToTerraformValue(ctx)
-
-		if err != nil {
-			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
-		}
-
-		vals["author_avatar_url"] = val
+		vals := make(map[string]tftypes.Value, 13)
 
 		val, err = v.AuthorEmail.ToTerraformValue(ctx)
 
@@ -984,14 +890,6 @@ func (v CommitValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error
 		}
 
 		vals["committed_at"] = val
-
-		val, err = v.CommitterAvatarUrl.ToTerraformValue(ctx)
-
-		if err != nil {
-			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
-		}
-
-		vals["committer_avatar_url"] = val
 
 		val, err = v.CommitterEmail.ToTerraformValue(ctx)
 
@@ -1100,16 +998,14 @@ func (v CommitValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, 
 
 	if diags.HasError() {
 		return types.ObjectUnknown(map[string]attr.Type{
-			"author_avatar_url":    basetypes.StringType{},
-			"author_email":         basetypes.StringType{},
-			"author_name":          basetypes.StringType{},
-			"authored_at":          basetypes.StringType{},
-			"commit_sha":           basetypes.StringType{},
-			"committed_at":         basetypes.StringType{},
-			"committer_avatar_url": basetypes.StringType{},
-			"committer_email":      basetypes.StringType{},
-			"committer_name":       basetypes.StringType{},
-			"message":              basetypes.StringType{},
+			"author_email":    basetypes.StringType{},
+			"author_name":     basetypes.StringType{},
+			"authored_at":     basetypes.StringType{},
+			"commit_sha":      basetypes.StringType{},
+			"committed_at":    basetypes.StringType{},
+			"committer_email": basetypes.StringType{},
+			"committer_name":  basetypes.StringType{},
+			"message":         basetypes.StringType{},
 			"parent_shas": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -1136,16 +1032,14 @@ func (v CommitValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, 
 
 	if diags.HasError() {
 		return types.ObjectUnknown(map[string]attr.Type{
-			"author_avatar_url":    basetypes.StringType{},
-			"author_email":         basetypes.StringType{},
-			"author_name":          basetypes.StringType{},
-			"authored_at":          basetypes.StringType{},
-			"commit_sha":           basetypes.StringType{},
-			"committed_at":         basetypes.StringType{},
-			"committer_avatar_url": basetypes.StringType{},
-			"committer_email":      basetypes.StringType{},
-			"committer_name":       basetypes.StringType{},
-			"message":              basetypes.StringType{},
+			"author_email":    basetypes.StringType{},
+			"author_name":     basetypes.StringType{},
+			"authored_at":     basetypes.StringType{},
+			"commit_sha":      basetypes.StringType{},
+			"committed_at":    basetypes.StringType{},
+			"committer_email": basetypes.StringType{},
+			"committer_name":  basetypes.StringType{},
+			"message":         basetypes.StringType{},
 			"parent_shas": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -1159,16 +1053,14 @@ func (v CommitValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, 
 	}
 
 	attributeTypes := map[string]attr.Type{
-		"author_avatar_url":    basetypes.StringType{},
-		"author_email":         basetypes.StringType{},
-		"author_name":          basetypes.StringType{},
-		"authored_at":          basetypes.StringType{},
-		"commit_sha":           basetypes.StringType{},
-		"committed_at":         basetypes.StringType{},
-		"committer_avatar_url": basetypes.StringType{},
-		"committer_email":      basetypes.StringType{},
-		"committer_name":       basetypes.StringType{},
-		"message":              basetypes.StringType{},
+		"author_email":    basetypes.StringType{},
+		"author_name":     basetypes.StringType{},
+		"authored_at":     basetypes.StringType{},
+		"commit_sha":      basetypes.StringType{},
+		"committed_at":    basetypes.StringType{},
+		"committer_email": basetypes.StringType{},
+		"committer_name":  basetypes.StringType{},
+		"message":         basetypes.StringType{},
 		"parent_shas": basetypes.ListType{
 			ElemType: types.StringType,
 		},
@@ -1191,21 +1083,19 @@ func (v CommitValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, 
 	objVal, diags := types.ObjectValue(
 		attributeTypes,
 		map[string]attr.Value{
-			"author_avatar_url":    v.AuthorAvatarUrl,
-			"author_email":         v.AuthorEmail,
-			"author_name":          v.AuthorName,
-			"authored_at":          v.AuthoredAt,
-			"commit_sha":           v.CommitSha,
-			"committed_at":         v.CommittedAt,
-			"committer_avatar_url": v.CommitterAvatarUrl,
-			"committer_email":      v.CommitterEmail,
-			"committer_name":       v.CommitterName,
-			"message":              v.Message,
-			"parent_shas":          parentShasVal,
-			"repository_id":        v.RepositoryId,
-			"short_sha":            v.ShortSha,
-			"tags":                 tagsVal,
-			"title":                v.Title,
+			"author_email":    v.AuthorEmail,
+			"author_name":     v.AuthorName,
+			"authored_at":     v.AuthoredAt,
+			"commit_sha":      v.CommitSha,
+			"committed_at":    v.CommittedAt,
+			"committer_email": v.CommitterEmail,
+			"committer_name":  v.CommitterName,
+			"message":         v.Message,
+			"parent_shas":     parentShasVal,
+			"repository_id":   v.RepositoryId,
+			"short_sha":       v.ShortSha,
+			"tags":            tagsVal,
+			"title":           v.Title,
 		})
 
 	return objVal, diags
@@ -1226,10 +1116,6 @@ func (v CommitValue) Equal(o attr.Value) bool {
 		return true
 	}
 
-	if !v.AuthorAvatarUrl.Equal(other.AuthorAvatarUrl) {
-		return false
-	}
-
 	if !v.AuthorEmail.Equal(other.AuthorEmail) {
 		return false
 	}
@@ -1247,10 +1133,6 @@ func (v CommitValue) Equal(o attr.Value) bool {
 	}
 
 	if !v.CommittedAt.Equal(other.CommittedAt) {
-		return false
-	}
-
-	if !v.CommitterAvatarUrl.Equal(other.CommitterAvatarUrl) {
 		return false
 	}
 
@@ -1299,16 +1181,14 @@ func (v CommitValue) Type(ctx context.Context) attr.Type {
 
 func (v CommitValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
-		"author_avatar_url":    basetypes.StringType{},
-		"author_email":         basetypes.StringType{},
-		"author_name":          basetypes.StringType{},
-		"authored_at":          basetypes.StringType{},
-		"commit_sha":           basetypes.StringType{},
-		"committed_at":         basetypes.StringType{},
-		"committer_avatar_url": basetypes.StringType{},
-		"committer_email":      basetypes.StringType{},
-		"committer_name":       basetypes.StringType{},
-		"message":              basetypes.StringType{},
+		"author_email":    basetypes.StringType{},
+		"author_name":     basetypes.StringType{},
+		"authored_at":     basetypes.StringType{},
+		"commit_sha":      basetypes.StringType{},
+		"committed_at":    basetypes.StringType{},
+		"committer_email": basetypes.StringType{},
+		"committer_name":  basetypes.StringType{},
+		"message":         basetypes.StringType{},
 		"parent_shas": basetypes.ListType{
 			ElemType: types.StringType,
 		},

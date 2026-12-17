@@ -31,7 +31,10 @@ Read-Only:
 
 - `announced_prices` (Attributes List) Prices published to take effect later. (see [below for nested schema](#nestedatt--items--announced_prices))
 - `context_window` (Number)
-- `current_price` (Attributes) A model's list price in one region, per million tokens, in millionths of a dollar. (see [below for nested schema](#nestedatt--items--current_price))
+- `current_price` (Attributes) A model's list price in one region as its provider publishes it: US dollars, in millionths of
+a dollar per million tokens. The catalogue is never converted. A call is charged in euros: its
+tokens at these prices, converted at the rate the price list publishes and rounded up to the
+millionth of a euro, with the management fee on the result. (see [below for nested schema](#nestedatt--items--current_price))
 - `family` (String)
 - `max_output` (Number)
 - `model_id` (String)
@@ -54,12 +57,13 @@ when a revision or a persona draft names it.
 
 Read-Only:
 
-- `cache_read_per_mtok_micros` (Number)
-- `cache_write_1h_per_mtok_micros` (Number)
-- `cache_write_5m_per_mtok_micros` (Number)
-- `effective_from` (String)
-- `input_per_mtok_micros` (Number)
-- `output_per_mtok_micros` (Number)
+- `cache_read_per_mtok_micros` (Number) Input read from the prompt cache, in micro-dollars per million tokens.
+- `cache_write_1h_per_mtok_micros` (Number) Input written to the prompt cache for an hour, in micro-dollars per million tokens.
+- `cache_write_5m_per_mtok_micros` (Number) Input written to the prompt cache for five minutes, in micro-dollars per million tokens.
+- `effective_from` (String) When the price takes effect, RFC 3339. A call is priced at the row in effect when it
+started.
+- `input_per_mtok_micros` (Number) Input tokens, in micro-dollars per million.
+- `output_per_mtok_micros` (Number) Output tokens, reasoning included, in micro-dollars per million.
 
 
 <a id="nestedatt--items--current_price"></a>
@@ -67,9 +71,10 @@ Read-Only:
 
 Read-Only:
 
-- `cache_read_per_mtok_micros` (Number)
-- `cache_write_1h_per_mtok_micros` (Number)
-- `cache_write_5m_per_mtok_micros` (Number)
-- `effective_from` (String)
-- `input_per_mtok_micros` (Number)
-- `output_per_mtok_micros` (Number)
+- `cache_read_per_mtok_micros` (Number) Input read from the prompt cache, in micro-dollars per million tokens.
+- `cache_write_1h_per_mtok_micros` (Number) Input written to the prompt cache for an hour, in micro-dollars per million tokens.
+- `cache_write_5m_per_mtok_micros` (Number) Input written to the prompt cache for five minutes, in micro-dollars per million tokens.
+- `effective_from` (String) When the price takes effect, RFC 3339. A call is priced at the row in effect when it
+started.
+- `input_per_mtok_micros` (Number) Input tokens, in micro-dollars per million.
+- `output_per_mtok_micros` (Number) Output tokens, reasoning included, in micro-dollars per million.

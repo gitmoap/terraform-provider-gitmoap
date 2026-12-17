@@ -58,7 +58,7 @@ Set one of `group` or `repo`. (see [below for nested schema](#nestedatt--items--
 - `slug` (String)
 - `tier` (String) What kind of environment this is, whatever it is called: `development`, `testing`, `staging`
 or `production`. A `production` environment is protected by default.
-- `url` (String)
+- `url` (String) The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.
 
 <a id="nestedatt--items--scope"></a>
 ### Nested Schema for `items.scope`

@@ -52,6 +52,7 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_chat_apps_slack_conversations"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_chat_subscriptions"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_fork_settings"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_held_names"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_imported_identities"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_imported_identities_suggestions"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_imports"
@@ -78,9 +79,12 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_provider_policy"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_providers"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_push_rules"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_repository_templates"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_roles"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_scanning"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_scim_tokens"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_service_accounts"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_sites"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_sso_connection"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_sso_domains"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_group_sso_invites"
@@ -156,19 +160,30 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_releases"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_releases_latest"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_resolved_provider_connections"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_scanning"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_service_accounts"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_site"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_sites"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_tag"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_tag_rule"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_tag_rules"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_tags"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_template"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_webhook"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_webhooks"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_wiki"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_wiki_page"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_repository_wiki_pages"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_role"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_scanning_analyzers"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_service_account"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_service_account_tokens"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_site"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_site_deployment"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_site_deployments"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_site_domain"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_site_domains"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_starters"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_team"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_team_access"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/datasource_team_members"
@@ -208,8 +223,10 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_provider_connection"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_provider_policy"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_push_rules"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_scanning"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_scim_token"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_service_account"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_site"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_sso_connection"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_sso_domain"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_group_sso_invite"
@@ -240,7 +257,9 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_push_rules"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_release"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_release_asset"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_scanning"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_service_account"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_site"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_tag"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_tag_rule"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_webhook"
@@ -248,6 +267,7 @@ import (
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_repository_wiki_page"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_role"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_service_account_token"
+	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_site_domain"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_team"
 	"github.com/gitmoap/terraform-provider-gitmoap/internal/provider/resource_team_member"
 )
@@ -282,8 +302,10 @@ func resources() []func() resource.Resource {
 		newRestResource("group_provider_connection", resource_group_provider_connection.GroupProviderConnectionResourceSchema),
 		newRestResource("group_provider_policy", resource_group_provider_policy.GroupProviderPolicyResourceSchema),
 		newRestResource("group_push_rules", resource_group_push_rules.GroupPushRulesResourceSchema),
+		newRestResource("group_scanning", resource_group_scanning.GroupScanningResourceSchema),
 		newRestResource("group_scim_token", resource_group_scim_token.GroupScimTokenResourceSchema),
 		newRestResource("group_service_account", resource_group_service_account.GroupServiceAccountResourceSchema),
+		newRestResource("group_site", resource_group_site.GroupSiteResourceSchema),
 		newRestResource("group_sso_connection", resource_group_sso_connection.GroupSsoConnectionResourceSchema),
 		newRestResource("group_sso_domain", resource_group_sso_domain.GroupSsoDomainResourceSchema),
 		newRestResource("group_sso_invite", resource_group_sso_invite.GroupSsoInviteResourceSchema),
@@ -314,7 +336,9 @@ func resources() []func() resource.Resource {
 		newRestResource("repository_push_rules", resource_repository_push_rules.RepositoryPushRulesResourceSchema),
 		newRestResource("repository_release", resource_repository_release.RepositoryReleaseResourceSchema),
 		newRestResource("repository_release_asset", resource_repository_release_asset.RepositoryReleaseAssetResourceSchema),
+		newRestResource("repository_scanning", resource_repository_scanning.RepositoryScanningResourceSchema),
 		newRestResource("repository_service_account", resource_repository_service_account.RepositoryServiceAccountResourceSchema),
+		newRestResource("repository_site", resource_repository_site.RepositorySiteResourceSchema),
 		newRestResource("repository_tag", resource_repository_tag.RepositoryTagResourceSchema),
 		newRestResource("repository_tag_rule", resource_repository_tag_rule.RepositoryTagRuleResourceSchema),
 		newRestResource("repository_webhook", resource_repository_webhook.RepositoryWebhookResourceSchema),
@@ -322,6 +346,7 @@ func resources() []func() resource.Resource {
 		newRestResource("repository_wiki_page", resource_repository_wiki_page.RepositoryWikiPageResourceSchema),
 		newRestResource("role", resource_role.RoleResourceSchema),
 		newRestResource("service_account_token", resource_service_account_token.ServiceAccountTokenResourceSchema),
+		newRestResource("site_domain", resource_site_domain.SiteDomainResourceSchema),
 		newRestResource("team", resource_team.TeamResourceSchema),
 		newRestResource("team_member", resource_team_member.TeamMemberResourceSchema),
 	}
@@ -375,6 +400,7 @@ func dataSources() []func() datasource.DataSource {
 		newRestDataSource("group_chat_apps_slack_conversations", datasource_group_chat_apps_slack_conversations.GroupChatAppsSlackConversationsDataSourceSchema),
 		newRestDataSource("group_chat_subscriptions", datasource_group_chat_subscriptions.GroupChatSubscriptionsDataSourceSchema),
 		newRestDataSource("group_fork_settings", datasource_group_fork_settings.GroupForkSettingsDataSourceSchema),
+		newRestDataSource("group_held_names", datasource_group_held_names.GroupHeldNamesDataSourceSchema),
 		newRestDataSource("group_imported_identities", datasource_group_imported_identities.GroupImportedIdentitiesDataSourceSchema),
 		newRestDataSource("group_imported_identities_suggestions", datasource_group_imported_identities_suggestions.GroupImportedIdentitiesSuggestionsDataSourceSchema),
 		newRestDataSource("group_imports", datasource_group_imports.GroupImportsDataSourceSchema),
@@ -401,9 +427,12 @@ func dataSources() []func() datasource.DataSource {
 		newRestDataSource("group_provider_policy", datasource_group_provider_policy.GroupProviderPolicyDataSourceSchema),
 		newRestDataSource("group_providers", datasource_group_providers.GroupProvidersDataSourceSchema),
 		newRestDataSource("group_push_rules", datasource_group_push_rules.GroupPushRulesDataSourceSchema),
+		newRestDataSource("group_repository_templates", datasource_group_repository_templates.GroupRepositoryTemplatesDataSourceSchema),
 		newRestDataSource("group_roles", datasource_group_roles.GroupRolesDataSourceSchema),
+		newRestDataSource("group_scanning", datasource_group_scanning.GroupScanningDataSourceSchema),
 		newRestDataSource("group_scim_tokens", datasource_group_scim_tokens.GroupScimTokensDataSourceSchema),
 		newRestDataSource("group_service_accounts", datasource_group_service_accounts.GroupServiceAccountsDataSourceSchema),
+		newRestDataSource("group_sites", datasource_group_sites.GroupSitesDataSourceSchema),
 		newRestDataSource("group_sso_connection", datasource_group_sso_connection.GroupSsoConnectionDataSourceSchema),
 		newRestDataSource("group_sso_domains", datasource_group_sso_domains.GroupSsoDomainsDataSourceSchema),
 		newRestDataSource("group_sso_invites", datasource_group_sso_invites.GroupSsoInvitesDataSourceSchema),
@@ -479,19 +508,30 @@ func dataSources() []func() datasource.DataSource {
 		newRestDataSource("repository_releases", datasource_repository_releases.RepositoryReleasesDataSourceSchema),
 		newRestDataSource("repository_releases_latest", datasource_repository_releases_latest.RepositoryReleasesLatestDataSourceSchema),
 		newRestDataSource("repository_resolved_provider_connections", datasource_repository_resolved_provider_connections.RepositoryResolvedProviderConnectionsDataSourceSchema),
+		newRestDataSource("repository_scanning", datasource_repository_scanning.RepositoryScanningDataSourceSchema),
 		newRestDataSource("repository_service_accounts", datasource_repository_service_accounts.RepositoryServiceAccountsDataSourceSchema),
+		newRestDataSource("repository_site", datasource_repository_site.RepositorySiteDataSourceSchema),
+		newRestDataSource("repository_sites", datasource_repository_sites.RepositorySitesDataSourceSchema),
 		newRestDataSource("repository_tag", datasource_repository_tag.RepositoryTagDataSourceSchema),
 		newRestDataSource("repository_tag_rule", datasource_repository_tag_rule.RepositoryTagRuleDataSourceSchema),
 		newRestDataSource("repository_tag_rules", datasource_repository_tag_rules.RepositoryTagRulesDataSourceSchema),
 		newRestDataSource("repository_tags", datasource_repository_tags.RepositoryTagsDataSourceSchema),
+		newRestDataSource("repository_template", datasource_repository_template.RepositoryTemplateDataSourceSchema),
 		newRestDataSource("repository_webhook", datasource_repository_webhook.RepositoryWebhookDataSourceSchema),
 		newRestDataSource("repository_webhooks", datasource_repository_webhooks.RepositoryWebhooksDataSourceSchema),
 		newRestDataSource("repository_wiki", datasource_repository_wiki.RepositoryWikiDataSourceSchema),
 		newRestDataSource("repository_wiki_page", datasource_repository_wiki_page.RepositoryWikiPageDataSourceSchema),
 		newRestDataSource("repository_wiki_pages", datasource_repository_wiki_pages.RepositoryWikiPagesDataSourceSchema),
 		newRestDataSource("role", datasource_role.RoleDataSourceSchema),
+		newRestDataSource("scanning_analyzers", datasource_scanning_analyzers.ScanningAnalyzersDataSourceSchema),
 		newRestDataSource("service_account", datasource_service_account.ServiceAccountDataSourceSchema),
 		newRestDataSource("service_account_tokens", datasource_service_account_tokens.ServiceAccountTokensDataSourceSchema),
+		newRestDataSource("site", datasource_site.SiteDataSourceSchema),
+		newRestDataSource("site_deployment", datasource_site_deployment.SiteDeploymentDataSourceSchema),
+		newRestDataSource("site_deployments", datasource_site_deployments.SiteDeploymentsDataSourceSchema),
+		newRestDataSource("site_domain", datasource_site_domain.SiteDomainDataSourceSchema),
+		newRestDataSource("site_domains", datasource_site_domains.SiteDomainsDataSourceSchema),
+		newRestDataSource("starters", datasource_starters.StartersDataSourceSchema),
 		newRestDataSource("team", datasource_team.TeamDataSourceSchema),
 		newRestDataSource("team_access", datasource_team_access.TeamAccessDataSourceSchema),
 		newRestDataSource("team_members", datasource_team_members.TeamMembersDataSourceSchema),

@@ -59,7 +59,7 @@ Set one of `group` or `repo`. (see [below for nested schema](#nestedatt--environ
 - `slug` (String)
 - `tier` (String) What kind of environment this is, whatever it is called: `development`, `testing`, `staging`
 or `production`. A `production` environment is protected by default.
-- `url` (String)
+- `url` (String) The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.
 
 <a id="nestedatt--environments--scope"></a>
 ### Nested Schema for `environments.scope`
@@ -105,6 +105,8 @@ Read-Only:
 environment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,
 `failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to
 skip. A successful deployment becomes `superseded` when a later one replaces it.
+- `url` (String) The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.
+- `version` (String) What a deployment shipped: 1 to 128 printable characters.
 
 
 
@@ -150,10 +152,14 @@ client needs to draw and link them, so a page of records names its actors withou
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import

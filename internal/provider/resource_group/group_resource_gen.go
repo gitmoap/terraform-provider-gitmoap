@@ -26,7 +26,9 @@ func GroupResourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 			"created_by": schema.StringAttribute{
-				Computed: true,
+				Computed:            true,
+				Description:         "Who created the group: the ID of a person or, for a group inside an organization, of a service account.",
+				MarkdownDescription: "Who created the group: the ID of a person or, for a group inside an organization, of a service account.",
 			},
 			"description": schema.StringAttribute{
 				Optional: true,

@@ -631,6 +631,15 @@
 				"path": "/groups/{group_id}/fork-settings"
 			}
 		},
+		"group_held_names": {
+			"params": {
+				"group_id": "group_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/groups/{group_id}/held-names"
+			}
+		},
 		"group_imported_identities": {
 			"params": {
 				"group_id": "group_id"
@@ -944,6 +953,19 @@
 				"path": "/groups/{group_id}/push-rules"
 			}
 		},
+		"group_repository_templates": {
+			"params": {
+				"group_id": "group_id"
+			},
+			"read": {
+				"method": "GET",
+				"pages": {
+					"items": "items",
+					"param": "next_token"
+				},
+				"path": "/groups/{group_id}/repository-templates"
+			}
+		},
 		"group_roles": {
 			"params": {
 				"group_id": "group_id"
@@ -955,6 +977,24 @@
 					"param": "next_token"
 				},
 				"path": "/groups/{group_id}/roles"
+			}
+		},
+		"group_scanning": {
+			"params": {
+				"group_id": "group_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/groups/{group_id}/scanning"
+			},
+			"renames": {
+				"settings.analyzer_settings.analyzer_settings_code": "code",
+				"settings.analyzer_settings.analyzer_settings_iac": "iac",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude",
+				"settings.analyzer_settings.analyzer_settings_secrets": "secrets",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"
 			}
 		},
 		"group_scim_tokens": {
@@ -977,6 +1017,22 @@
 					"param": "next_token"
 				},
 				"path": "/groups/{group_id}/service-accounts"
+			}
+		},
+		"group_sites": {
+			"params": {
+				"group_id": "group_id"
+			},
+			"read": {
+				"method": "GET",
+				"pages": {
+					"items": "items",
+					"param": "next_token"
+				},
+				"path": "/groups/{group_id}/sites"
+			},
+			"renames": {
+				"items.opened.by.by_imported": "imported"
 			}
 		},
 		"group_sso_connection": {
@@ -1079,6 +1135,9 @@
 			"read": {
 				"method": "GET",
 				"path": "/groups/{group_id}/wiki"
+			},
+			"renames": {
+				"site_bound_by.site_bound_by_imported": "imported"
 			}
 		},
 		"group_wiki_page": {
@@ -2075,6 +2134,24 @@
 				"items.config_overrides": "json"
 			}
 		},
+		"repository_scanning": {
+			"params": {
+				"repo_id": "repo_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/repositories/{repo_id}/scanning"
+			},
+			"renames": {
+				"settings.analyzer_settings.analyzer_settings_code": "code",
+				"settings.analyzer_settings.analyzer_settings_iac": "iac",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude",
+				"settings.analyzer_settings.analyzer_settings_secrets": "secrets",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"
+			}
+		},
 		"repository_service_accounts": {
 			"params": {
 				"repo_id": "repo_id"
@@ -2086,6 +2163,35 @@
 					"param": "next_token"
 				},
 				"path": "/repositories/{repo_id}/service-accounts"
+			}
+		},
+		"repository_site": {
+			"params": {
+				"name": "name",
+				"repo_id": "repo_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/repositories/{repo_id}/sites/{name}"
+			},
+			"renames": {
+				"opened.by.by_imported": "imported"
+			}
+		},
+		"repository_sites": {
+			"params": {
+				"repo_id": "repo_id"
+			},
+			"read": {
+				"method": "GET",
+				"pages": {
+					"items": "items",
+					"param": "next_token"
+				},
+				"path": "/repositories/{repo_id}/sites"
+			},
+			"renames": {
+				"items.opened.by.by_imported": "imported"
 			}
 		},
 		"repository_tag": {
@@ -2134,6 +2240,25 @@
 				}
 			}
 		},
+		"repository_template": {
+			"params": {
+				"repo_id": "repo_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/repositories/{repo_id}/template",
+				"query": {
+					"ref": "ref"
+				}
+			},
+			"renames": {
+				"destinations.destinations_problems": "problems",
+				"manifest.manifest_destinations": "destinations",
+				"manifest.manifest_destinations.destinations_connections": "connections",
+				"manifest.manifest_destinations.destinations_package": "package",
+				"manifest.manifest_destinations.destinations_site": "site"
+			}
+		},
 		"repository_webhook": {
 			"params": {
 				"repo_id": "repo_id",
@@ -2160,6 +2285,9 @@
 			"read": {
 				"method": "GET",
 				"path": "/repositories/{repo_id}/wiki"
+			},
+			"renames": {
+				"site_bound_by.site_bound_by_imported": "imported"
 			}
 		},
 		"repository_wiki_page": {
@@ -2200,6 +2328,13 @@
 				"path": "/roles/{role_id}"
 			}
 		},
+		"scanning_analyzers": {
+			"params": {},
+			"read": {
+				"method": "GET",
+				"path": "/scanning/analyzers"
+			}
+		},
 		"service_account": {
 			"params": {
 				"sa_id": "service_account_id"
@@ -2220,6 +2355,70 @@
 					"param": "next_token"
 				},
 				"path": "/service-accounts/{sa_id}/tokens"
+			}
+		},
+		"site": {
+			"params": {
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}"
+			},
+			"renames": {
+				"opened.by.by_imported": "imported"
+			}
+		},
+		"site_deployment": {
+			"params": {
+				"deployment_id": "deployment_id",
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}/deployments/{deployment_id}"
+			}
+		},
+		"site_deployments": {
+			"params": {
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"pages": {
+					"items": "items",
+					"param": "next_token"
+				},
+				"path": "/sites/{site_id}/deployments"
+			}
+		},
+		"site_domain": {
+			"params": {
+				"domain_id": "domain_id",
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}/domains/{domain_id}"
+			}
+		},
+		"site_domains": {
+			"params": {
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}/domains"
+			}
+		},
+		"starters": {
+			"params": {},
+			"read": {
+				"method": "GET",
+				"path": "/starters"
+			},
+			"renames": {
+				"items.destinations.destinations_reason": "reason"
 			}
 		},
 		"team": {
@@ -3338,6 +3537,7 @@
 					"allow_merge_without_pipeline": "allow_merge_without_pipeline",
 					"block_on_rejection": "block_on_rejection",
 					"delete_source_branch_default": "delete_source_branch_default",
+					"findings_merge_threshold": "findings_merge_threshold",
 					"merge_method": "merge_method",
 					"override_group_settings": "override_group_settings",
 					"require_issue_criteria_green": "require_issue_criteria_green",
@@ -3371,6 +3571,7 @@
 					"allow_merge_without_pipeline": "allow_merge_without_pipeline",
 					"block_on_rejection": "block_on_rejection",
 					"delete_source_branch_default": "delete_source_branch_default",
+					"findings_merge_threshold": "findings_merge_threshold",
 					"merge_method": "merge_method",
 					"override_group_settings": "override_group_settings",
 					"require_issue_criteria_green": "require_issue_criteria_green",
@@ -3650,6 +3851,72 @@
 				"path": "/groups/{group_id}/push-rules"
 			}
 		},
+		"group_scanning": {
+			"create": {
+				"body": {
+					"analyzer_settings": "analyzer_settings",
+					"branches": "branches",
+					"code": "code",
+					"code_enforced": "code_enforced",
+					"dependencies": "dependencies",
+					"dependencies_enforced": "dependencies_enforced",
+					"enabled": "enabled",
+					"enabled_enforced": "enabled_enforced",
+					"history_on_enable": "history_on_enable",
+					"honour_inline_suppressions": "honour_inline_suppressions",
+					"iac": "iac",
+					"iac_enforced": "iac_enforced",
+					"merge_requests": "merge_requests",
+					"secrets": "secrets",
+					"secrets_enforced": "secrets_enforced"
+				},
+				"method": "PATCH",
+				"path": "/groups/{group_id}/scanning"
+			},
+			"identity": [
+				"group_id"
+			],
+			"params": {
+				"group_id": "group_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/groups/{group_id}/scanning"
+			},
+			"renames": {
+				"settings.analyzer_settings.analyzer_settings_code": "code",
+				"settings.analyzer_settings.analyzer_settings_iac": "iac",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude",
+				"settings.analyzer_settings.analyzer_settings_secrets": "secrets",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"
+			},
+			"transforms": {
+				"analyzer_settings": "json"
+			},
+			"update": {
+				"body": {
+					"analyzer_settings": "analyzer_settings",
+					"branches": "branches",
+					"code": "code",
+					"code_enforced": "code_enforced",
+					"dependencies": "dependencies",
+					"dependencies_enforced": "dependencies_enforced",
+					"enabled": "enabled",
+					"enabled_enforced": "enabled_enforced",
+					"history_on_enable": "history_on_enable",
+					"honour_inline_suppressions": "honour_inline_suppressions",
+					"iac": "iac",
+					"iac_enforced": "iac_enforced",
+					"merge_requests": "merge_requests",
+					"secrets": "secrets",
+					"secrets_enforced": "secrets_enforced"
+				},
+				"method": "PATCH",
+				"path": "/groups/{group_id}/scanning"
+			}
+		},
 		"group_scim_token": {
 			"create": {
 				"body": {
@@ -3716,6 +3983,49 @@
 				},
 				"method": "PATCH",
 				"path": "/service-accounts/{sa_id}"
+			}
+		},
+		"group_site": {
+			"create": {
+				"body": {
+					"error_document": "error_document",
+					"index_document": "index_document",
+					"name": "name",
+					"spa_fallback": "spa_fallback"
+				},
+				"method": "POST",
+				"path": "/groups/{group_id}/sites"
+			},
+			"delete": {
+				"method": "DELETE",
+				"path": "/sites/{site_id}"
+			},
+			"identity": [
+				"group_id",
+				"site_id"
+			],
+			"params": {
+				"group_id": "group_id",
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}"
+			},
+			"renames": {
+				"opened.by.by_imported": "imported"
+			},
+			"replace": [
+				"name"
+			],
+			"update": {
+				"body": {
+					"error_document": "error_document",
+					"index_document": "index_document",
+					"spa_fallback": "spa_fallback"
+				},
+				"method": "PATCH",
+				"path": "/sites/{site_id}"
 			}
 		},
 		"group_sso_connection": {
@@ -3924,6 +4234,7 @@
 				"body": {
 					"default_page": "default_page",
 					"enabled": "enabled",
+					"site_id": "site_id",
 					"source": "source",
 					"source_path": "source_path"
 				},
@@ -3940,10 +4251,14 @@
 				"method": "GET",
 				"path": "/groups/{group_id}/wiki"
 			},
+			"renames": {
+				"site_bound_by.site_bound_by_imported": "imported"
+			},
 			"update": {
 				"body": {
 					"default_page": "default_page",
 					"enabled": "enabled",
+					"site_id": "site_id",
 					"source": "source",
 					"source_path": "source_path"
 				},
@@ -4075,6 +4390,7 @@
 					"listed": "listed",
 					"pipelines_enabled": "pipelines_enabled",
 					"repository_name": "repository_name",
+					"template": "template",
 					"visibility": "visibility"
 				},
 				"method": "PUT",
@@ -4082,7 +4398,8 @@
 			},
 			"update_only": [
 				"catalog_enabled",
-				"pipelines_enabled"
+				"pipelines_enabled",
+				"template"
 			]
 		},
 		"repository_access_grant": {
@@ -4784,6 +5101,7 @@
 					"allow_merge_without_pipeline": "allow_merge_without_pipeline",
 					"block_on_rejection": "block_on_rejection",
 					"delete_source_branch_default": "delete_source_branch_default",
+					"findings_merge_threshold": "findings_merge_threshold",
 					"merge_method": "merge_method",
 					"override_group_settings": "override_group_settings",
 					"require_issue_criteria_green": "require_issue_criteria_green",
@@ -4817,6 +5135,7 @@
 					"allow_merge_without_pipeline": "allow_merge_without_pipeline",
 					"block_on_rejection": "block_on_rejection",
 					"delete_source_branch_default": "delete_source_branch_default",
+					"findings_merge_threshold": "findings_merge_threshold",
 					"merge_method": "merge_method",
 					"override_group_settings": "override_group_settings",
 					"require_issue_criteria_green": "require_issue_criteria_green",
@@ -5060,6 +5379,62 @@
 				"size"
 			]
 		},
+		"repository_scanning": {
+			"create": {
+				"body": {
+					"analyzer_settings": "analyzer_settings",
+					"branches": "branches",
+					"code": "code",
+					"dependencies": "dependencies",
+					"enabled": "enabled",
+					"history_on_enable": "history_on_enable",
+					"honour_inline_suppressions": "honour_inline_suppressions",
+					"iac": "iac",
+					"merge_requests": "merge_requests",
+					"secrets": "secrets"
+				},
+				"method": "PATCH",
+				"path": "/repositories/{repo_id}/scanning"
+			},
+			"identity": [
+				"repo_id"
+			],
+			"params": {
+				"repo_id": "repo_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/repositories/{repo_id}/scanning"
+			},
+			"renames": {
+				"settings.analyzer_settings.analyzer_settings_code": "code",
+				"settings.analyzer_settings.analyzer_settings_iac": "iac",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_iac.iac_exclude": "exclude",
+				"settings.analyzer_settings.analyzer_settings_secrets": "secrets",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_disable_rules": "disable_rules",
+				"settings.analyzer_settings.analyzer_settings_secrets.secrets_exclude": "exclude"
+			},
+			"transforms": {
+				"analyzer_settings": "json"
+			},
+			"update": {
+				"body": {
+					"analyzer_settings": "analyzer_settings",
+					"branches": "branches",
+					"code": "code",
+					"dependencies": "dependencies",
+					"enabled": "enabled",
+					"history_on_enable": "history_on_enable",
+					"honour_inline_suppressions": "honour_inline_suppressions",
+					"iac": "iac",
+					"merge_requests": "merge_requests",
+					"secrets": "secrets"
+				},
+				"method": "PATCH",
+				"path": "/repositories/{repo_id}/scanning"
+			}
+		},
 		"repository_service_account": {
 			"create": {
 				"body": {
@@ -5094,6 +5469,49 @@
 				},
 				"method": "PATCH",
 				"path": "/service-accounts/{sa_id}"
+			}
+		},
+		"repository_site": {
+			"create": {
+				"body": {
+					"error_document": "error_document",
+					"index_document": "index_document",
+					"name": "name",
+					"spa_fallback": "spa_fallback"
+				},
+				"method": "POST",
+				"path": "/repositories/{repo_id}/sites"
+			},
+			"delete": {
+				"method": "DELETE",
+				"path": "/sites/{site_id}"
+			},
+			"identity": [
+				"repo_id",
+				"site_id"
+			],
+			"params": {
+				"repo_id": "repo_id",
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}"
+			},
+			"renames": {
+				"opened.by.by_imported": "imported"
+			},
+			"replace": [
+				"name"
+			],
+			"update": {
+				"body": {
+					"error_document": "error_document",
+					"index_document": "index_document",
+					"spa_fallback": "spa_fallback"
+				},
+				"method": "PATCH",
+				"path": "/sites/{site_id}"
 			}
 		},
 		"repository_tag": {
@@ -5214,6 +5632,7 @@
 				"body": {
 					"default_page": "default_page",
 					"enabled": "enabled",
+					"site_id": "site_id",
 					"source": "source",
 					"source_path": "source_path"
 				},
@@ -5230,10 +5649,14 @@
 				"method": "GET",
 				"path": "/repositories/{repo_id}/wiki"
 			},
+			"renames": {
+				"site_bound_by.site_bound_by_imported": "imported"
+			},
 			"update": {
 				"body": {
 					"default_page": "default_page",
 					"enabled": "enabled",
+					"site_id": "site_id",
 					"source": "source",
 					"source_path": "source_path"
 				},
@@ -5368,6 +5791,34 @@
 				"name",
 				"resource",
 				"scopes"
+			]
+		},
+		"site_domain": {
+			"create": {
+				"body": {
+					"domain": "domain"
+				},
+				"method": "POST",
+				"path": "/sites/{site_id}/domains"
+			},
+			"delete": {
+				"method": "DELETE",
+				"path": "/sites/{site_id}/domains/{domain_id}"
+			},
+			"identity": [
+				"site_id",
+				"domain_id"
+			],
+			"params": {
+				"domain_id": "domain_id",
+				"site_id": "site_id"
+			},
+			"read": {
+				"method": "GET",
+				"path": "/sites/{site_id}/domains/{domain_id}"
+			},
+			"replace": [
+				"domain"
 			]
 		},
 		"team": {

@@ -49,16 +49,21 @@ sets the mirror again.
 client needs to draw and link them, so a page of records names its actors without a lookup each. (see [below for nested schema](#nestedatt--set_by))
 - `source_ahead` (Boolean) Whether the source has moved since the last sync, when that was checked.
 - `source_url` (String) What it follows.
+- `sync_preview` (Attributes) What a sync would change if it ran now, to make this repository's branches and tags equal to the source's: counted by kind, and listed — the repository's default branch first, then what would be deleted, moved and created. The sync itself reads the source again when it runs. (see [below for nested schema](#nestedatt--sync_preview))
 
 <a id="nestedatt--set_by"></a>
 ### Nested Schema for `set_by`
 
 Read-Only:
 
-- `avatar_url` (String) The principal's picture, when one is known. Absent otherwise: a client derives the
-deterministic avatar URL itself.
+- `avatar_url` (String) The principal's picture, when it has one. Absent otherwise, and a client draws initials or
+a glyph: no picture is ever derived from an address or an id, so a client asks only for a
+picture that exists.
 - `email` (String) The principal's address. An agent's is a generated no-reply address — the author of its
 commits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.
+Also empty where a read withholds it: a repository's contributors and a merge request's
+participants carry a person's registered address only to a signed-in caller who holds a
+role on the repository, and to that person.
 - `id` (String) The principal's id: a user id, a service account id or an agent id, as `kind` says. Empty on
 a redacted actor and on an outside author (`imported`).
 - `imported` (Attributes) An author who wrote on another host — a work item, a merge request, a comment, a release an import
@@ -80,3 +85,29 @@ Read-Only:
 - `name` (String) Their name on that host, when it gave one.
 - `profile_url` (String) Their profile's address on that host, when it gave one.
 - `source_host` (String) The host they wrote on, such as `github.com`.
+
+
+
+<a id="nestedatt--sync_preview"></a>
+### Nested Schema for `sync_preview`
+
+Read-Only:
+
+- `changes` (Attributes List) The changes, at most two hundred: the default branch's first, then deletions, moves and
+creations, each by name. (see [below for nested schema](#nestedatt--sync_preview--changes))
+- `changes_not_listed` (Number) How many more changes there are than are listed.
+- `created` (Number) How many branches and tags the sync would create.
+- `deleted` (Number) How many it would delete, because the source does not have them.
+- `moved` (Number) How many it would move to the source's commit.
+- `source_default_branch` (String) The source's default branch, when it says. The repository keeps its own default branch: if
+the source has no branch of that name, the sync deletes it.
+
+<a id="nestedatt--sync_preview--changes"></a>
+### Nested Schema for `sync_preview.changes`
+
+Read-Only:
+
+- `after_sha` (String) The commit it would point at: the source's. Absent for a ref the sync would delete.
+- `before_sha` (String) The commit it points at here now. Absent for a ref the sync would create.
+- `change` (String) What a sync does to a ref: `create` one the source has and this repository does not, `move` one both have to the source's commit, `delete` one the source does not have.
+- `ref_name` (String) The ref: `refs/heads/…` or `refs/tags/…`.

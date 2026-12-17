@@ -23,7 +23,9 @@ func GroupServiceAccountResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"access_level": schema.StringAttribute{
-				Required: true,
+				Required:            true,
+				Description:         "The access level it holds on every repository beneath the group: `guest`, `reporter`, `developer`, `maintainer` or `owner`, up to your own. Only an Owner makes it an Owner.",
+				MarkdownDescription: "The access level it holds on every repository beneath the group: `guest`, `reporter`, `developer`, `maintainer` or `owner`, up to your own. Only an Owner makes it an Owner.",
 				Validators: []validator.String{
 					stringvalidator.OneOf(
 						"guest",
@@ -45,13 +47,13 @@ func GroupServiceAccountResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -144,8 +146,8 @@ func GroupServiceAccountResourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 		},
-		Description:         "A group's service account reaches every repository beneath the group at the access level it is given — Maintainer at most, never Owner, and never above the caller's own. It gets a generated username and email. Only the group's owners may create one, as people rather than service accounts. The token needs service_account:create, service_account:read, service_account:update and service_account:delete.",
-		MarkdownDescription: "A group's service account reaches every repository beneath the group at the access level it is given — Maintainer at most, never Owner, and never above the caller's own. It gets a generated username and email. Only the group's owners may create one, as people rather than service accounts.\n\nThe token needs `service_account:create`, `service_account:read`, `service_account:update` and `service_account:delete`.",
+		Description:         "A group's service account reaches every repository beneath the group at the access level it is given — any level up to the caller's own, Owner included, and nowhere outside the group. It gets a generated username and email. Only the group's owners may create one, as people rather than service accounts. The token needs service_account:create, service_account:read, service_account:update and service_account:delete.",
+		MarkdownDescription: "A group's service account reaches every repository beneath the group at the access level it is given — any level up to the caller's own, Owner included, and nowhere outside the group. It gets a generated username and email. Only the group's owners may create one, as people rather than service accounts.\n\nThe token needs `service_account:create`, `service_account:read`, `service_account:update` and `service_account:delete`.",
 	}
 }
 

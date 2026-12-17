@@ -116,8 +116,12 @@ not archived.
 - `avatar` (String)
 - `catalog_enabled` (Boolean) Whether the service catalog reads this repository's catalog file. A new fork starts with
 this off: the file names its upstream's services.
+- `clone_url` (String) The repository's HTTPS address, which stock git clones, fetches and pushes with nothing
+else installed: the git host, the repository's full path and `.git`. Show this first.
+Absent while this installation does not serve git over HTTPS, so an address is never
+printed that answers nothing; `remote_url` is always present.
 - `created_at` (String)
-- `created_by` (String)
+- `created_by` (String) Who created the repository: the ID of a person or of a service account.
 - `default_branch` (String)
 - `description` (String)
 - `display_name` (String)
@@ -130,6 +134,7 @@ repository instead of asking for one.
 public repository, public and internal forks of an internal one. Absent on a private
 repository, because no fork of it is visible to all of its readers.
 - `group_id` (String)
+- `import_state` (String) Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.
 - `last_pushed_at` (String) When the default branch last moved — a push, a web commit, a merge, a fork's copy or sync —
 as the event that moved it says. Absent while it never has, or not since the platform began
 recording it. Never touched by a settings change, which moves `updated_at` instead.
@@ -150,6 +155,7 @@ surface agrees on.
 - `size_bytes` (Number) Cached on-disk git object size in bytes, refreshed after each push.
 Rolls up to the namespace (root group) storage quota.
 - `stars` (Number)
+- `template` (Boolean) Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.
 - `updated_at` (String)
 - `visibility` (String)
 

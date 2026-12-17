@@ -2,7 +2,7 @@ terraform {
   required_providers {
     gitmoap = {
       source  = "gitmoap/gitmoap"
-      version = "~> 0.0.1"
+      version = "~> 0.3"
     }
   }
 }

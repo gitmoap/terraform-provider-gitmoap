@@ -39,11 +39,18 @@ func RepositoryResourceSchema(ctx context.Context) schema.Schema {
 				Description:         "Whether the service catalog reads this repository's catalog file. A new fork starts with\nthis off: the file names its upstream's services.",
 				MarkdownDescription: "Whether the service catalog reads this repository's catalog file. A new fork starts with\nthis off: the file names its upstream's services.",
 			},
+			"clone_url": schema.StringAttribute{
+				Computed:            true,
+				Description:         "The repository's HTTPS address, which stock git clones, fetches and pushes with nothing\nelse installed: the git host, the repository's full path and `.git`. Show this first.\nAbsent while this installation does not serve git over HTTPS, so an address is never\nprinted that answers nothing; `remote_url` is always present.",
+				MarkdownDescription: "The repository's HTTPS address, which stock git clones, fetches and pushes with nothing\nelse installed: the git host, the repository's full path and `.git`. Show this first.\nAbsent while this installation does not serve git over HTTPS, so an address is never\nprinted that answers nothing; `remote_url` is always present.",
+			},
 			"created_at": schema.StringAttribute{
 				Computed: true,
 			},
 			"created_by": schema.StringAttribute{
-				Computed: true,
+				Computed:            true,
+				Description:         "Who created the repository: the ID of a person or of a service account.",
+				MarkdownDescription: "Who created the repository: the ID of a person or of a service account.",
 			},
 			"default_branch": schema.StringAttribute{
 				Computed: true,
@@ -145,6 +152,11 @@ func RepositoryResourceSchema(ctx context.Context) schema.Schema {
 			"group_id": schema.StringAttribute{
 				Required: true,
 			},
+			"import_state": schema.StringAttribute{
+				Computed:            true,
+				Description:         "Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.",
+				MarkdownDescription: "Where an import stands: `queued` before its worker starts, `fetching` while the history arrives, `importing_metadata` while work items, merge requests and the rest arrive, then `done`, `failed` or `cancelled`.",
+			},
 			"last_pushed_at": schema.StringAttribute{
 				Computed:            true,
 				Description:         "When the default branch last moved — a push, a web commit, a merge, a fork's copy or sync —\nas the event that moved it says. Absent while it never has, or not since the platform began\nrecording it. Never touched by a settings change, which moves `updated_at` instead.",
@@ -188,6 +200,12 @@ func RepositoryResourceSchema(ctx context.Context) schema.Schema {
 			"stars": schema.Int64Attribute{
 				Computed: true,
 			},
+			"template": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Description:         "Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.",
+				MarkdownDescription: "Whether people who can read the repository may start new repositories from it: it's offered as a template, and a repository started from it begins with its files. `false` until a Maintainer sets it. The `gitmoap_repository_template` data source reads what starting from it would copy and create.",
+			},
 			"updated_at": schema.StringAttribute{
 				Computed: true,
 			},
@@ -213,6 +231,7 @@ type RepositoryModel struct {
 	ArchivedAt       types.String `tfsdk:"archived_at"`
 	Avatar           types.String `tfsdk:"avatar"`
 	CatalogEnabled   types.Bool   `tfsdk:"catalog_enabled"`
+	CloneUrl         types.String `tfsdk:"clone_url"`
 	CreatedAt        types.String `tfsdk:"created_at"`
 	CreatedBy        types.String `tfsdk:"created_by"`
 	DefaultBranch    types.String `tfsdk:"default_branch"`
@@ -223,6 +242,7 @@ type RepositoryModel struct {
 	ForksCount       types.Int64  `tfsdk:"forks_count"`
 	FullPath         types.String `tfsdk:"full_path"`
 	GroupId          types.String `tfsdk:"group_id"`
+	ImportState      types.String `tfsdk:"import_state"`
 	LastPushedAt     types.String `tfsdk:"last_pushed_at"`
 	Listed           types.Bool   `tfsdk:"listed"`
 	MirroredFrom     types.String `tfsdk:"mirrored_from"`
@@ -232,6 +252,7 @@ type RepositoryModel struct {
 	RepositoryName   types.String `tfsdk:"repository_name"`
 	SizeBytes        types.Int64  `tfsdk:"size_bytes"`
 	Stars            types.Int64  `tfsdk:"stars"`
+	Template         types.Bool   `tfsdk:"template"`
 	UpdatedAt        types.String `tfsdk:"updated_at"`
 	Visibility       types.String `tfsdk:"visibility"`
 }

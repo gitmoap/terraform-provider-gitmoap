@@ -58,13 +58,11 @@ Read-Only:
 
 Read-Only:
 
-- `author_avatar_url` (String)
 - `author_email` (String)
 - `author_name` (String)
 - `authored_at` (String)
 - `commit_sha` (String)
 - `committed_at` (String)
-- `committer_avatar_url` (String)
 - `committer_email` (String)
 - `committer_name` (String)
 - `message` (String)

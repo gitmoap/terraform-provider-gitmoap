@@ -241,3 +241,110 @@ resource "gitmoap_group_outbound_rule" "test" {
 		importStep(policy, "gitmoap_group_outbound", "services"),
 	))
 }
+
+// A repository made a template as it's created, then no longer one, in place, and its group's
+// templates listing it while it is. And a service account that's an Owner of the group.
+func TestAccRepositoryTemplate(t *testing.T) {
+	const address, templates = "gitmoap_repository.test", "data.gitmoap_group_repository_templates.test"
+	name := "tfacc-" + acctest.RandString(8)
+	config := func(template bool) string {
+		return subgroupConfig(name, fmt.Sprintf(`
+resource "gitmoap_repository" "test" {
+  group_id         = gitmoap_group.test.group_id
+  repository_name  = "starter"
+  visibility       = "private"
+  template         = %t
+  purge_on_destroy = true
+}
+
+data "gitmoap_group_repository_templates" "test" {
+  group_id   = gitmoap_group.test.group_id
+  depends_on = [gitmoap_repository.test]
+}
+
+resource "gitmoap_group_service_account" "owner" {
+  group_id     = gitmoap_group.test.group_id
+  name         = "tfacc-owner"
+  access_level = "owner"
+}
+`, template))
+	}
+	resource.Test(t, testCase(t,
+		resource.TestStep{
+			Config: config(true),
+			ConfigStateChecks: []statecheck.StateCheck{
+				expect(address, "template", knownvalue.Bool(true)),
+				expect(address, "created_by", knownvalue.NotNull()),
+				expect(templates, "items", knownvalue.ListSizeExact(1)),
+				expect("gitmoap_group_service_account.owner", "access_level", knownvalue.StringExact("owner")),
+			},
+		},
+		resource.TestStep{
+			Config:           config(false),
+			ConfigPlanChecks: expectAction(address, plancheck.ResourceActionUpdate),
+			ConfigStateChecks: []statecheck.StateCheck{
+				expect(address, "template", knownvalue.Bool(false)),
+				expect(templates, "items", knownvalue.ListSizeExact(0)),
+			},
+		},
+		importStep(address, "gitmoap_repository", "purge_on_destroy"),
+		importStep("gitmoap_group_service_account.owner", "gitmoap_group_service_account", "created_by.avatar_url"),
+	))
+}
+
+// A repository's Pages site, changed in place, and the group's scanning settings. Scanning is off in
+// the throwaway group, so nothing in it is scanned.
+func TestAccSiteAndScanning(t *testing.T) {
+	const site, scanning = "gitmoap_repository_site.test", "gitmoap_group_scanning.test"
+	name := "tfacc-" + acctest.RandString(8)
+	config := func(spaFallback, code bool) string {
+		return subgroupConfig(name, fmt.Sprintf(`
+resource "gitmoap_group_scanning" "test" {
+  group_id = gitmoap_group.test.group_id
+  enabled  = false
+  code     = %t
+}
+
+resource "gitmoap_repository" "test" {
+  group_id         = gitmoap_group.test.group_id
+  repository_name  = "docs"
+  visibility       = "private"
+  purge_on_destroy = true
+  depends_on       = [gitmoap_group_scanning.test]
+}
+
+resource "gitmoap_repository_site" "test" {
+  repo_id      = gitmoap_repository.test.repository_id
+  name         = "docs"
+  spa_fallback = %t
+}
+`, code, spaFallback))
+	}
+	resource.Test(t, testCase(t,
+		resource.TestStep{
+			Config: config(false, true),
+			ConfigStateChecks: []statecheck.StateCheck{
+				// Every site starts private: opening it is done in the web app.
+				expect(site, "visibility", knownvalue.StringExact("private")),
+				expect(site, "host", knownvalue.NotNull()),
+				expect(site, "spa_fallback", knownvalue.Bool(false)),
+				expect(scanning, "enabled", knownvalue.Bool(false)),
+				expect(scanning, "code", knownvalue.Bool(true)),
+			},
+		},
+		resource.TestStep{
+			Config: config(true, false),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(site, plancheck.ResourceActionUpdate),
+				plancheck.ExpectResourceAction(scanning, plancheck.ResourceActionUpdate),
+			}},
+			ConfigStateChecks: []statecheck.StateCheck{
+				expect(site, "spa_fallback", knownvalue.Bool(true)),
+				expect(scanning, "code", knownvalue.Bool(false)),
+			},
+		},
+		importStep(site, "gitmoap_repository_site", "created_by.avatar_url"),
+		// The month's allowance and the repositories' counts move on their own.
+		importStep(scanning, "gitmoap_group_scanning", "allowance", "repositories"),
+	))
+}

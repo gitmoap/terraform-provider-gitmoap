@@ -58,3 +58,5 @@ Read-Only:
 environment needs approval, ending `rejected` if refused; then `running`, ending `succeeded`,
 `failed` or `cancelled`. `skipped` means another deploy held the environment and its policy is to
 skip. A successful deployment becomes `superseded` when a later one replaces it.
+- `url` (String) The address a deployment went live at: an absolute `https://` URL with a host, at most 2048 bytes, with no spaces or control characters.
+- `version` (String) What a deployment shipped: 1 to 128 printable characters.

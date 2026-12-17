@@ -65,20 +65,20 @@ func RepositoryMirrorResourceSchema(ctx context.Context) schema.Schema {
 			"run_pipelines": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "Whether a sync starts this repository's pipelines, as the person who sets the mirror up.\nOn when left out. Every such run is untrusted until a Developer approves its commit.",
-				MarkdownDescription: "Whether a sync starts this repository's pipelines, as the person who sets the mirror up.\nOn when left out. Every such run is untrusted until a Developer approves its commit.",
+				Description:         "Whether a sync starts this repository's pipelines, as whoever sets the mirror up.\nOn when left out. Every such run is untrusted until a Developer approves its commit.",
+				MarkdownDescription: "Whether a sync starts this repository's pipelines, as whoever sets the mirror up.\nOn when left out. Every such run is untrusted until a Developer approves its commit.",
 			},
 			"set_by": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"avatar_url": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
-						MarkdownDescription: "The principal's picture, when one is known. Absent otherwise: a client derives the\ndeterministic avatar URL itself.",
+						Description:         "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
+						MarkdownDescription: "The principal's picture, when it has one. Absent otherwise, and a client draws initials or\na glyph: no picture is ever derived from an address or an id, so a client asks only for a\npicture that exists.",
 					},
 					"email": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
-						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.",
+						Description:         "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
+						MarkdownDescription: "The principal's address. An agent's is a generated no-reply address — the author of its\ncommits. `unknown` on a deleted actor, and empty on a redacted one and on an outside author.\nAlso empty where a read withholds it: a repository's contributors and a merge request's\nparticipants carry a person's registered address only to a signed-in caller who holds a\nrole on the repository, and to that person.",
 					},
 					"id": schema.StringAttribute{
 						Computed:            true,
@@ -152,6 +152,77 @@ func RepositoryMirrorResourceSchema(ctx context.Context) schema.Schema {
 				Description:         "The source's clone URL, starting `https://`.",
 				MarkdownDescription: "The source's clone URL, starting `https://`.",
 			},
+			"sync_preview": schema.SingleNestedAttribute{
+				Attributes: map[string]schema.Attribute{
+					"changes": schema.ListNestedAttribute{
+						NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"after_sha": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The commit it would point at: the source's. Absent for a ref the sync would delete.",
+									MarkdownDescription: "The commit it would point at: the source's. Absent for a ref the sync would delete.",
+								},
+								"before_sha": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The commit it points at here now. Absent for a ref the sync would create.",
+									MarkdownDescription: "The commit it points at here now. Absent for a ref the sync would create.",
+								},
+								"change": schema.StringAttribute{
+									Computed:            true,
+									Description:         "What a sync does to a ref: `create` one the source has and this repository does not, `move` one both have to the source's commit, `delete` one the source does not have.",
+									MarkdownDescription: "What a sync does to a ref: `create` one the source has and this repository does not, `move` one both have to the source's commit, `delete` one the source does not have.",
+								},
+								"ref_name": schema.StringAttribute{
+									Computed:            true,
+									Description:         "The ref: `refs/heads/…` or `refs/tags/…`.",
+									MarkdownDescription: "The ref: `refs/heads/…` or `refs/tags/…`.",
+								},
+							},
+							CustomType: ChangesType{
+								ObjectType: types.ObjectType{
+									AttrTypes: ChangesValue{}.AttributeTypes(ctx),
+								},
+							},
+						},
+						Computed:            true,
+						Description:         "The changes, at most two hundred: the default branch's first, then deletions, moves and\ncreations, each by name.",
+						MarkdownDescription: "The changes, at most two hundred: the default branch's first, then deletions, moves and\ncreations, each by name.",
+					},
+					"changes_not_listed": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many more changes there are than are listed.",
+						MarkdownDescription: "How many more changes there are than are listed.",
+					},
+					"created": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many branches and tags the sync would create.",
+						MarkdownDescription: "How many branches and tags the sync would create.",
+					},
+					"deleted": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many it would delete, because the source does not have them.",
+						MarkdownDescription: "How many it would delete, because the source does not have them.",
+					},
+					"moved": schema.Int64Attribute{
+						Computed:            true,
+						Description:         "How many it would move to the source's commit.",
+						MarkdownDescription: "How many it would move to the source's commit.",
+					},
+					"source_default_branch": schema.StringAttribute{
+						Computed:            true,
+						Description:         "The source's default branch, when it says. The repository keeps its own default branch: if\nthe source has no branch of that name, the sync deletes it.",
+						MarkdownDescription: "The source's default branch, when it says. The repository keeps its own default branch: if\nthe source has no branch of that name, the sync deletes it.",
+					},
+				},
+				CustomType: SyncPreviewType{
+					ObjectType: types.ObjectType{
+						AttrTypes: SyncPreviewValue{}.AttributeTypes(ctx),
+					},
+				},
+				Computed:            true,
+				Description:         "What a sync would change if it ran now, to make this repository's branches and tags equal to the source's: counted by kind, and listed — the repository's default branch first, then what would be deleted, moved and created. The sync itself reads the source again when it runs.",
+				MarkdownDescription: "What a sync would change if it ran now, to make this repository's branches and tags equal to the source's: counted by kind, and listed — the repository's default branch first, then what would be deleted, moved and created. The sync itself reads the source again when it runs.",
+			},
 			"token": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
@@ -160,25 +231,26 @@ func RepositoryMirrorResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "A token that can read the source, when it is private. Kept sealed; never shown again.",
 			},
 		},
-		Description:         "Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless run_pipelines is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository. The token needs import:manage and import:read.",
-		MarkdownDescription: "Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless `run_pipelines` is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository.\n\nThe token needs `import:manage` and `import:read`.",
+		Description:         "Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless run_pipelines is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository. With dry_run=true the answer is the mirror as it would be set, with sync_preview: the branches and tags a sync would create, move and delete if it ran now — on a repository that already has commits, what it would lose. Nothing is stored or synced. The token needs import:manage and import:read.",
+		MarkdownDescription: "Keeps this repository equal to a repository on another host: its branches and tags follow the source on an interval, and nobody here pushes to it. Each sync starts the repository's pipelines as a push by you, unless `run_pipelines` is off — every such run is untrusted, and reaches no connection, secret or cache until a Developer approves its commit. The first sync starts at once. Setting it again changes the mirror and makes you the person its syncs run as. Needs a Maintainer of the repository. With `dry_run=true` the answer is the mirror as it would be set, with `sync_preview`: the branches and tags a sync would create, move and delete if it ran now — on a repository that already has commits, what it would lose. Nothing is stored or synced.\n\nThe token needs `import:manage` and `import:read`.",
 	}
 }
 
 type RepositoryMirrorModel struct {
-	IntervalMinutes types.Int64  `tfsdk:"interval_minutes"`
-	LastSyncAt      types.String `tfsdk:"last_sync_at"`
-	LastSyncError   types.String `tfsdk:"last_sync_error"`
-	LastSyncResult  types.String `tfsdk:"last_sync_result"`
-	NextSyncAt      types.String `tfsdk:"next_sync_at"`
-	PausedReason    types.String `tfsdk:"paused_reason"`
-	RepoId          types.String `tfsdk:"repo_id"`
-	RepositoryId    types.String `tfsdk:"repository_id"`
-	RunPipelines    types.Bool   `tfsdk:"run_pipelines"`
-	SetBy           SetByValue   `tfsdk:"set_by"`
-	SourceAhead     types.Bool   `tfsdk:"source_ahead"`
-	SourceUrl       types.String `tfsdk:"source_url"`
-	Token           types.String `tfsdk:"token"`
+	IntervalMinutes types.Int64      `tfsdk:"interval_minutes"`
+	LastSyncAt      types.String     `tfsdk:"last_sync_at"`
+	LastSyncError   types.String     `tfsdk:"last_sync_error"`
+	LastSyncResult  types.String     `tfsdk:"last_sync_result"`
+	NextSyncAt      types.String     `tfsdk:"next_sync_at"`
+	PausedReason    types.String     `tfsdk:"paused_reason"`
+	RepoId          types.String     `tfsdk:"repo_id"`
+	RepositoryId    types.String     `tfsdk:"repository_id"`
+	RunPipelines    types.Bool       `tfsdk:"run_pipelines"`
+	SetBy           SetByValue       `tfsdk:"set_by"`
+	SourceAhead     types.Bool       `tfsdk:"source_ahead"`
+	SourceUrl       types.String     `tfsdk:"source_url"`
+	SyncPreview     SyncPreviewValue `tfsdk:"sync_preview"`
+	Token           types.String     `tfsdk:"token"`
 }
 
 var _ basetypes.ObjectTypable = SetByType{}
@@ -1348,5 +1420,1128 @@ func (v ImportedValue) AttributeTypes(ctx context.Context) map[string]attr.Type 
 		"name":        basetypes.StringType{},
 		"profile_url": basetypes.StringType{},
 		"source_host": basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = SyncPreviewType{}
+
+type SyncPreviewType struct {
+	basetypes.ObjectType
+}
+
+func (t SyncPreviewType) Equal(o attr.Type) bool {
+	other, ok := o.(SyncPreviewType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t SyncPreviewType) String() string {
+	return "SyncPreviewType"
+}
+
+func (t SyncPreviewType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	changesAttribute, ok := attributes["changes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`changes is missing from object`)
+
+		return nil, diags
+	}
+
+	changesVal, ok := changesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`changes expected to be basetypes.ListValue, was: %T`, changesAttribute))
+	}
+
+	changesNotListedAttribute, ok := attributes["changes_not_listed"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`changes_not_listed is missing from object`)
+
+		return nil, diags
+	}
+
+	changesNotListedVal, ok := changesNotListedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`changes_not_listed expected to be basetypes.Int64Value, was: %T`, changesNotListedAttribute))
+	}
+
+	createdAttribute, ok := attributes["created"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`created is missing from object`)
+
+		return nil, diags
+	}
+
+	createdVal, ok := createdAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`created expected to be basetypes.Int64Value, was: %T`, createdAttribute))
+	}
+
+	deletedAttribute, ok := attributes["deleted"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`deleted is missing from object`)
+
+		return nil, diags
+	}
+
+	deletedVal, ok := deletedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`deleted expected to be basetypes.Int64Value, was: %T`, deletedAttribute))
+	}
+
+	movedAttribute, ok := attributes["moved"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`moved is missing from object`)
+
+		return nil, diags
+	}
+
+	movedVal, ok := movedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`moved expected to be basetypes.Int64Value, was: %T`, movedAttribute))
+	}
+
+	sourceDefaultBranchAttribute, ok := attributes["source_default_branch"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_default_branch is missing from object`)
+
+		return nil, diags
+	}
+
+	sourceDefaultBranchVal, ok := sourceDefaultBranchAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_default_branch expected to be basetypes.StringValue, was: %T`, sourceDefaultBranchAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return SyncPreviewValue{
+		Changes:             changesVal,
+		ChangesNotListed:    changesNotListedVal,
+		Created:             createdVal,
+		Deleted:             deletedVal,
+		Moved:               movedVal,
+		SourceDefaultBranch: sourceDefaultBranchVal,
+		state:               attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSyncPreviewValueNull() SyncPreviewValue {
+	return SyncPreviewValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewSyncPreviewValueUnknown() SyncPreviewValue {
+	return SyncPreviewValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewSyncPreviewValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (SyncPreviewValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing SyncPreviewValue Attribute Value",
+				"While creating a SyncPreviewValue value, a missing attribute value was detected. "+
+					"A SyncPreviewValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SyncPreviewValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid SyncPreviewValue Attribute Type",
+				"While creating a SyncPreviewValue value, an invalid attribute value was detected. "+
+					"A SyncPreviewValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("SyncPreviewValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("SyncPreviewValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra SyncPreviewValue Attribute Value",
+				"While creating a SyncPreviewValue value, an extra attribute value was detected. "+
+					"A SyncPreviewValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra SyncPreviewValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	changesAttribute, ok := attributes["changes"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`changes is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	changesVal, ok := changesAttribute.(basetypes.ListValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`changes expected to be basetypes.ListValue, was: %T`, changesAttribute))
+	}
+
+	changesNotListedAttribute, ok := attributes["changes_not_listed"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`changes_not_listed is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	changesNotListedVal, ok := changesNotListedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`changes_not_listed expected to be basetypes.Int64Value, was: %T`, changesNotListedAttribute))
+	}
+
+	createdAttribute, ok := attributes["created"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`created is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	createdVal, ok := createdAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`created expected to be basetypes.Int64Value, was: %T`, createdAttribute))
+	}
+
+	deletedAttribute, ok := attributes["deleted"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`deleted is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	deletedVal, ok := deletedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`deleted expected to be basetypes.Int64Value, was: %T`, deletedAttribute))
+	}
+
+	movedAttribute, ok := attributes["moved"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`moved is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	movedVal, ok := movedAttribute.(basetypes.Int64Value)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`moved expected to be basetypes.Int64Value, was: %T`, movedAttribute))
+	}
+
+	sourceDefaultBranchAttribute, ok := attributes["source_default_branch"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`source_default_branch is missing from object`)
+
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	sourceDefaultBranchVal, ok := sourceDefaultBranchAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`source_default_branch expected to be basetypes.StringValue, was: %T`, sourceDefaultBranchAttribute))
+	}
+
+	if diags.HasError() {
+		return NewSyncPreviewValueUnknown(), diags
+	}
+
+	return SyncPreviewValue{
+		Changes:             changesVal,
+		ChangesNotListed:    changesNotListedVal,
+		Created:             createdVal,
+		Deleted:             deletedVal,
+		Moved:               movedVal,
+		SourceDefaultBranch: sourceDefaultBranchVal,
+		state:               attr.ValueStateKnown,
+	}, diags
+}
+
+func NewSyncPreviewValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) SyncPreviewValue {
+	object, diags := NewSyncPreviewValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewSyncPreviewValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t SyncPreviewType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewSyncPreviewValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewSyncPreviewValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewSyncPreviewValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewSyncPreviewValueMust(SyncPreviewValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t SyncPreviewType) ValueType(ctx context.Context) attr.Value {
+	return SyncPreviewValue{}
+}
+
+var _ basetypes.ObjectValuable = SyncPreviewValue{}
+
+type SyncPreviewValue struct {
+	Changes             basetypes.ListValue   `tfsdk:"changes"`
+	ChangesNotListed    basetypes.Int64Value  `tfsdk:"changes_not_listed"`
+	Created             basetypes.Int64Value  `tfsdk:"created"`
+	Deleted             basetypes.Int64Value  `tfsdk:"deleted"`
+	Moved               basetypes.Int64Value  `tfsdk:"moved"`
+	SourceDefaultBranch basetypes.StringValue `tfsdk:"source_default_branch"`
+	state               attr.ValueState
+}
+
+func (v SyncPreviewValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 6)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["changes"] = basetypes.ListType{
+		ElemType: ChangesValue{}.Type(ctx),
+	}.TerraformType(ctx)
+	attrTypes["changes_not_listed"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["created"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["deleted"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["moved"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["source_default_branch"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 6)
+
+		val, err = v.Changes.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["changes"] = val
+
+		val, err = v.ChangesNotListed.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["changes_not_listed"] = val
+
+		val, err = v.Created.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["created"] = val
+
+		val, err = v.Deleted.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["deleted"] = val
+
+		val, err = v.Moved.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["moved"] = val
+
+		val, err = v.SourceDefaultBranch.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["source_default_branch"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v SyncPreviewValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v SyncPreviewValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v SyncPreviewValue) String() string {
+	return "SyncPreviewValue"
+}
+
+func (v SyncPreviewValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	changes := types.ListValueMust(
+		ChangesType{
+			basetypes.ObjectType{
+				AttrTypes: ChangesValue{}.AttributeTypes(ctx),
+			},
+		},
+		v.Changes.Elements(),
+	)
+
+	if v.Changes.IsNull() {
+		changes = types.ListNull(
+			ChangesType{
+				basetypes.ObjectType{
+					AttrTypes: ChangesValue{}.AttributeTypes(ctx),
+				},
+			},
+		)
+	}
+
+	if v.Changes.IsUnknown() {
+		changes = types.ListUnknown(
+			ChangesType{
+				basetypes.ObjectType{
+					AttrTypes: ChangesValue{}.AttributeTypes(ctx),
+				},
+			},
+		)
+	}
+
+	attributeTypes := map[string]attr.Type{
+		"changes": basetypes.ListType{
+			ElemType: ChangesValue{}.Type(ctx),
+		},
+		"changes_not_listed":    basetypes.Int64Type{},
+		"created":               basetypes.Int64Type{},
+		"deleted":               basetypes.Int64Type{},
+		"moved":                 basetypes.Int64Type{},
+		"source_default_branch": basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"changes":               changes,
+			"changes_not_listed":    v.ChangesNotListed,
+			"created":               v.Created,
+			"deleted":               v.Deleted,
+			"moved":                 v.Moved,
+			"source_default_branch": v.SourceDefaultBranch,
+		})
+
+	return objVal, diags
+}
+
+func (v SyncPreviewValue) Equal(o attr.Value) bool {
+	other, ok := o.(SyncPreviewValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.Changes.Equal(other.Changes) {
+		return false
+	}
+
+	if !v.ChangesNotListed.Equal(other.ChangesNotListed) {
+		return false
+	}
+
+	if !v.Created.Equal(other.Created) {
+		return false
+	}
+
+	if !v.Deleted.Equal(other.Deleted) {
+		return false
+	}
+
+	if !v.Moved.Equal(other.Moved) {
+		return false
+	}
+
+	if !v.SourceDefaultBranch.Equal(other.SourceDefaultBranch) {
+		return false
+	}
+
+	return true
+}
+
+func (v SyncPreviewValue) Type(ctx context.Context) attr.Type {
+	return SyncPreviewType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v SyncPreviewValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"changes": basetypes.ListType{
+			ElemType: ChangesValue{}.Type(ctx),
+		},
+		"changes_not_listed":    basetypes.Int64Type{},
+		"created":               basetypes.Int64Type{},
+		"deleted":               basetypes.Int64Type{},
+		"moved":                 basetypes.Int64Type{},
+		"source_default_branch": basetypes.StringType{},
+	}
+}
+
+var _ basetypes.ObjectTypable = ChangesType{}
+
+type ChangesType struct {
+	basetypes.ObjectType
+}
+
+func (t ChangesType) Equal(o attr.Type) bool {
+	other, ok := o.(ChangesType)
+
+	if !ok {
+		return false
+	}
+
+	return t.ObjectType.Equal(other.ObjectType)
+}
+
+func (t ChangesType) String() string {
+	return "ChangesType"
+}
+
+func (t ChangesType) ValueFromObject(ctx context.Context, in basetypes.ObjectValue) (basetypes.ObjectValuable, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributes := in.Attributes()
+
+	afterShaAttribute, ok := attributes["after_sha"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`after_sha is missing from object`)
+
+		return nil, diags
+	}
+
+	afterShaVal, ok := afterShaAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`after_sha expected to be basetypes.StringValue, was: %T`, afterShaAttribute))
+	}
+
+	beforeShaAttribute, ok := attributes["before_sha"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`before_sha is missing from object`)
+
+		return nil, diags
+	}
+
+	beforeShaVal, ok := beforeShaAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`before_sha expected to be basetypes.StringValue, was: %T`, beforeShaAttribute))
+	}
+
+	changeAttribute, ok := attributes["change"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`change is missing from object`)
+
+		return nil, diags
+	}
+
+	changeVal, ok := changeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`change expected to be basetypes.StringValue, was: %T`, changeAttribute))
+	}
+
+	refNameAttribute, ok := attributes["ref_name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`ref_name is missing from object`)
+
+		return nil, diags
+	}
+
+	refNameVal, ok := refNameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`ref_name expected to be basetypes.StringValue, was: %T`, refNameAttribute))
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return ChangesValue{
+		AfterSha:  afterShaVal,
+		BeforeSha: beforeShaVal,
+		Change:    changeVal,
+		RefName:   refNameVal,
+		state:     attr.ValueStateKnown,
+	}, diags
+}
+
+func NewChangesValueNull() ChangesValue {
+	return ChangesValue{
+		state: attr.ValueStateNull,
+	}
+}
+
+func NewChangesValueUnknown() ChangesValue {
+	return ChangesValue{
+		state: attr.ValueStateUnknown,
+	}
+}
+
+func NewChangesValue(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) (ChangesValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/521
+	ctx := context.Background()
+
+	for name, attributeType := range attributeTypes {
+		attribute, ok := attributes[name]
+
+		if !ok {
+			diags.AddError(
+				"Missing ChangesValue Attribute Value",
+				"While creating a ChangesValue value, a missing attribute value was detected. "+
+					"A ChangesValue must contain values for all attributes, even if null or unknown. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ChangesValue Attribute Name (%s) Expected Type: %s", name, attributeType.String()),
+			)
+
+			continue
+		}
+
+		if !attributeType.Equal(attribute.Type(ctx)) {
+			diags.AddError(
+				"Invalid ChangesValue Attribute Type",
+				"While creating a ChangesValue value, an invalid attribute value was detected. "+
+					"A ChangesValue must use a matching attribute type for the value. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("ChangesValue Attribute Name (%s) Expected Type: %s\n", name, attributeType.String())+
+					fmt.Sprintf("ChangesValue Attribute Name (%s) Given Type: %s", name, attribute.Type(ctx)),
+			)
+		}
+	}
+
+	for name := range attributes {
+		_, ok := attributeTypes[name]
+
+		if !ok {
+			diags.AddError(
+				"Extra ChangesValue Attribute Value",
+				"While creating a ChangesValue value, an extra attribute value was detected. "+
+					"A ChangesValue must not contain values beyond the expected attribute types. "+
+					"This is always an issue with the provider and should be reported to the provider developers.\n\n"+
+					fmt.Sprintf("Extra ChangesValue Attribute Name: %s", name),
+			)
+		}
+	}
+
+	if diags.HasError() {
+		return NewChangesValueUnknown(), diags
+	}
+
+	afterShaAttribute, ok := attributes["after_sha"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`after_sha is missing from object`)
+
+		return NewChangesValueUnknown(), diags
+	}
+
+	afterShaVal, ok := afterShaAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`after_sha expected to be basetypes.StringValue, was: %T`, afterShaAttribute))
+	}
+
+	beforeShaAttribute, ok := attributes["before_sha"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`before_sha is missing from object`)
+
+		return NewChangesValueUnknown(), diags
+	}
+
+	beforeShaVal, ok := beforeShaAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`before_sha expected to be basetypes.StringValue, was: %T`, beforeShaAttribute))
+	}
+
+	changeAttribute, ok := attributes["change"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`change is missing from object`)
+
+		return NewChangesValueUnknown(), diags
+	}
+
+	changeVal, ok := changeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`change expected to be basetypes.StringValue, was: %T`, changeAttribute))
+	}
+
+	refNameAttribute, ok := attributes["ref_name"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`ref_name is missing from object`)
+
+		return NewChangesValueUnknown(), diags
+	}
+
+	refNameVal, ok := refNameAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`ref_name expected to be basetypes.StringValue, was: %T`, refNameAttribute))
+	}
+
+	if diags.HasError() {
+		return NewChangesValueUnknown(), diags
+	}
+
+	return ChangesValue{
+		AfterSha:  afterShaVal,
+		BeforeSha: beforeShaVal,
+		Change:    changeVal,
+		RefName:   refNameVal,
+		state:     attr.ValueStateKnown,
+	}, diags
+}
+
+func NewChangesValueMust(attributeTypes map[string]attr.Type, attributes map[string]attr.Value) ChangesValue {
+	object, diags := NewChangesValue(attributeTypes, attributes)
+
+	if diags.HasError() {
+		// This could potentially be added to the diag package.
+		diagsStrings := make([]string, 0, len(diags))
+
+		for _, diagnostic := range diags {
+			diagsStrings = append(diagsStrings, fmt.Sprintf(
+				"%s | %s | %s",
+				diagnostic.Severity(),
+				diagnostic.Summary(),
+				diagnostic.Detail()))
+		}
+
+		panic("NewChangesValueMust received error(s): " + strings.Join(diagsStrings, "\n"))
+	}
+
+	return object
+}
+
+func (t ChangesType) ValueFromTerraform(ctx context.Context, in tftypes.Value) (attr.Value, error) {
+	if in.Type() == nil {
+		return NewChangesValueNull(), nil
+	}
+
+	if !in.Type().Equal(t.TerraformType(ctx)) {
+		return nil, fmt.Errorf("expected %s, got %s", t.TerraformType(ctx), in.Type())
+	}
+
+	if !in.IsKnown() {
+		return NewChangesValueUnknown(), nil
+	}
+
+	if in.IsNull() {
+		return NewChangesValueNull(), nil
+	}
+
+	attributes := map[string]attr.Value{}
+
+	val := map[string]tftypes.Value{}
+
+	err := in.As(&val)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range val {
+		a, err := t.AttrTypes[k].ValueFromTerraform(ctx, v)
+
+		if err != nil {
+			return nil, err
+		}
+
+		attributes[k] = a
+	}
+
+	return NewChangesValueMust(ChangesValue{}.AttributeTypes(ctx), attributes), nil
+}
+
+func (t ChangesType) ValueType(ctx context.Context) attr.Value {
+	return ChangesValue{}
+}
+
+var _ basetypes.ObjectValuable = ChangesValue{}
+
+type ChangesValue struct {
+	AfterSha  basetypes.StringValue `tfsdk:"after_sha"`
+	BeforeSha basetypes.StringValue `tfsdk:"before_sha"`
+	Change    basetypes.StringValue `tfsdk:"change"`
+	RefName   basetypes.StringValue `tfsdk:"ref_name"`
+	state     attr.ValueState
+}
+
+func (v ChangesValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
+	attrTypes := make(map[string]tftypes.Type, 4)
+
+	var val tftypes.Value
+	var err error
+
+	attrTypes["after_sha"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["before_sha"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["change"] = basetypes.StringType{}.TerraformType(ctx)
+	attrTypes["ref_name"] = basetypes.StringType{}.TerraformType(ctx)
+
+	objectType := tftypes.Object{AttributeTypes: attrTypes}
+
+	switch v.state {
+	case attr.ValueStateKnown:
+		vals := make(map[string]tftypes.Value, 4)
+
+		val, err = v.AfterSha.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["after_sha"] = val
+
+		val, err = v.BeforeSha.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["before_sha"] = val
+
+		val, err = v.Change.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["change"] = val
+
+		val, err = v.RefName.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["ref_name"] = val
+
+		if err := tftypes.ValidateValue(objectType, vals); err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		return tftypes.NewValue(objectType, vals), nil
+	case attr.ValueStateNull:
+		return tftypes.NewValue(objectType, nil), nil
+	case attr.ValueStateUnknown:
+		return tftypes.NewValue(objectType, tftypes.UnknownValue), nil
+	default:
+		panic(fmt.Sprintf("unhandled Object state in ToTerraformValue: %s", v.state))
+	}
+}
+
+func (v ChangesValue) IsNull() bool {
+	return v.state == attr.ValueStateNull
+}
+
+func (v ChangesValue) IsUnknown() bool {
+	return v.state == attr.ValueStateUnknown
+}
+
+func (v ChangesValue) String() string {
+	return "ChangesValue"
+}
+
+func (v ChangesValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	attributeTypes := map[string]attr.Type{
+		"after_sha":  basetypes.StringType{},
+		"before_sha": basetypes.StringType{},
+		"change":     basetypes.StringType{},
+		"ref_name":   basetypes.StringType{},
+	}
+
+	if v.IsNull() {
+		return types.ObjectNull(attributeTypes), diags
+	}
+
+	if v.IsUnknown() {
+		return types.ObjectUnknown(attributeTypes), diags
+	}
+
+	objVal, diags := types.ObjectValue(
+		attributeTypes,
+		map[string]attr.Value{
+			"after_sha":  v.AfterSha,
+			"before_sha": v.BeforeSha,
+			"change":     v.Change,
+			"ref_name":   v.RefName,
+		})
+
+	return objVal, diags
+}
+
+func (v ChangesValue) Equal(o attr.Value) bool {
+	other, ok := o.(ChangesValue)
+
+	if !ok {
+		return false
+	}
+
+	if v.state != other.state {
+		return false
+	}
+
+	if v.state != attr.ValueStateKnown {
+		return true
+	}
+
+	if !v.AfterSha.Equal(other.AfterSha) {
+		return false
+	}
+
+	if !v.BeforeSha.Equal(other.BeforeSha) {
+		return false
+	}
+
+	if !v.Change.Equal(other.Change) {
+		return false
+	}
+
+	if !v.RefName.Equal(other.RefName) {
+		return false
+	}
+
+	return true
+}
+
+func (v ChangesValue) Type(ctx context.Context) attr.Type {
+	return ChangesType{
+		basetypes.ObjectType{
+			AttrTypes: v.AttributeTypes(ctx),
+		},
+	}
+}
+
+func (v ChangesValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
+	return map[string]attr.Type{
+		"after_sha":  basetypes.StringType{},
+		"before_sha": basetypes.StringType{},
+		"change":     basetypes.StringType{},
+		"ref_name":   basetypes.StringType{},
 	}
 }

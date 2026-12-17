@@ -2,7 +2,19 @@
 # scripts/generate_generator_config.py. Same layout as the config: lists are unioned, and null
 # removes a key.
 
+# Descriptions: the spec gives some fields theirs beside a $ref, where the generator doesn't look, or
+# in words about the API's own paths. These say it in Terraform's, and the data sources reuse them.
+
 resources:
+  group:
+    schema:
+      attributes:
+        overrides:
+          created_by: &group_created_by
+            description: >-
+              Who created the group: the ID of a person or, for a group inside an organization, of
+              a service account.
+
   group_outbound:
     schema:
       # Changing the policy answers with {"policy": {...}, "would_refuse": [...]}: the policy is the
@@ -13,3 +25,110 @@ resources:
         - policy
         - would_refuse
         - rules
+
+  group_service_account:
+    schema:
+      attributes:
+        overrides:
+          access_level: &group_access_level
+            description: >-
+              The access level it holds on every repository beneath the group: `guest`,
+              `reporter`, `developer`, `maintainer` or `owner`, up to your own. Only an Owner makes
+              it an Owner.
+
+  repository:
+    schema:
+      attributes:
+        overrides:
+          created_by: &repository_created_by
+            description: "Who created the repository: the ID of a person or of a service account."
+          template: &template
+            description: >-
+              Whether people who can read the repository may start new repositories from it: it's
+              offered as a template, and a repository started from it begins with its files.
+              `false` until a Maintainer sets it. The `gitmoap_repository_template` data source
+              reads what starting from it would copy and create.
+
+  # The <setting>_enforced fields are a group's: a repository's settings take them too, and refuse
+  # them.
+  repository_scanning:
+    schema:
+      ignores:
+        - code_enforced
+        - dependencies_enforced
+        - enabled_enforced
+        - iac_enforced
+        - secrets_enforced
+
+  repository_service_account:
+    schema:
+      attributes:
+        overrides:
+          access_level: &repository_access_level
+            description: >-
+              The access level it holds on the repository: `guest`, `reporter`, `developer`,
+              `maintainer` or `owner`, up to your own. Only an Owner makes it an Owner.
+
+  # A deployment is created empty, then its files are uploaded to the addresses it hands out, then
+  # it's finalized and activated: steps a pipeline or `gitmoap pages deploy` takes, not an object to
+  # declare. Created alone, it would wait for files that never come. The data sources read them.
+  site_deployment: null
+
+data_sources:
+  group:
+    schema:
+      attributes:
+        overrides:
+          created_by: *group_created_by
+  group_by_path:
+    schema:
+      attributes:
+        overrides:
+          created_by: *group_created_by
+  groups:
+    schema:
+      attributes:
+        overrides:
+          items.created_by: *group_created_by
+  group_repository_templates:
+    schema:
+      attributes:
+        overrides:
+          items.created_by: *repository_created_by
+          items.template: *template
+  group_service_accounts:
+    schema:
+      attributes:
+        overrides:
+          items.access_level: *group_access_level
+  repositories:
+    schema:
+      attributes:
+        overrides:
+          items.created_by: *repository_created_by
+          items.template: *template
+  repository:
+    schema:
+      attributes:
+        overrides:
+          created_by: *repository_created_by
+          template: *template
+  repository_by_path:
+    schema:
+      attributes:
+        overrides:
+          created_by: *repository_created_by
+          template: *template
+  repository_service_accounts:
+    schema:
+      attributes:
+        overrides:
+          items.access_level: *repository_access_level
+  service_account:
+    schema:
+      attributes:
+        overrides:
+          access_level:
+            description: >-
+              The access level it holds where it belongs: `guest`, `reporter`, `developer`,
+              `maintainer` or `owner`.

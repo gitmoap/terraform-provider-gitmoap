@@ -40,7 +40,7 @@ Read-Only:
 
 Read-Only:
 
-- `budget_micros` (Number) The most one run may spend, in millionths of a dollar; $5 when absent. A run reaching it
+- `budget_micros` (Number) The most one run may spend, in millionths of a euro; EUR 5 when absent. A run reaching it
 ends early and applies nothing it had not finished.
 - `cadence` (Attributes) When a ritual runs, in the organization's time zone.
 

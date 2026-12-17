@@ -25,22 +25,34 @@ func AiModelsDataSourceSchema(ctx context.Context) schema.Schema {
 							NestedObject: schema.NestedAttributeObject{
 								Attributes: map[string]schema.Attribute{
 									"cache_read_per_mtok_micros": schema.Int64Attribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "Input read from the prompt cache, in micro-dollars per million tokens.",
+										MarkdownDescription: "Input read from the prompt cache, in micro-dollars per million tokens.",
 									},
 									"cache_write_1h_per_mtok_micros": schema.Int64Attribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "Input written to the prompt cache for an hour, in micro-dollars per million tokens.",
+										MarkdownDescription: "Input written to the prompt cache for an hour, in micro-dollars per million tokens.",
 									},
 									"cache_write_5m_per_mtok_micros": schema.Int64Attribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "Input written to the prompt cache for five minutes, in micro-dollars per million tokens.",
+										MarkdownDescription: "Input written to the prompt cache for five minutes, in micro-dollars per million tokens.",
 									},
 									"effective_from": schema.StringAttribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "When the price takes effect, RFC 3339. A call is priced at the row in effect when it\nstarted.",
+										MarkdownDescription: "When the price takes effect, RFC 3339. A call is priced at the row in effect when it\nstarted.",
 									},
 									"input_per_mtok_micros": schema.Int64Attribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "Input tokens, in micro-dollars per million.",
+										MarkdownDescription: "Input tokens, in micro-dollars per million.",
 									},
 									"output_per_mtok_micros": schema.Int64Attribute{
-										Computed: true,
+										Computed:            true,
+										Description:         "Output tokens, reasoning included, in micro-dollars per million.",
+										MarkdownDescription: "Output tokens, reasoning included, in micro-dollars per million.",
 									},
 								},
 								CustomType: AnnouncedPricesType{
@@ -59,22 +71,34 @@ func AiModelsDataSourceSchema(ctx context.Context) schema.Schema {
 						"current_price": schema.SingleNestedAttribute{
 							Attributes: map[string]schema.Attribute{
 								"cache_read_per_mtok_micros": schema.Int64Attribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "Input read from the prompt cache, in micro-dollars per million tokens.",
+									MarkdownDescription: "Input read from the prompt cache, in micro-dollars per million tokens.",
 								},
 								"cache_write_1h_per_mtok_micros": schema.Int64Attribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "Input written to the prompt cache for an hour, in micro-dollars per million tokens.",
+									MarkdownDescription: "Input written to the prompt cache for an hour, in micro-dollars per million tokens.",
 								},
 								"cache_write_5m_per_mtok_micros": schema.Int64Attribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "Input written to the prompt cache for five minutes, in micro-dollars per million tokens.",
+									MarkdownDescription: "Input written to the prompt cache for five minutes, in micro-dollars per million tokens.",
 								},
 								"effective_from": schema.StringAttribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "When the price takes effect, RFC 3339. A call is priced at the row in effect when it\nstarted.",
+									MarkdownDescription: "When the price takes effect, RFC 3339. A call is priced at the row in effect when it\nstarted.",
 								},
 								"input_per_mtok_micros": schema.Int64Attribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "Input tokens, in micro-dollars per million.",
+									MarkdownDescription: "Input tokens, in micro-dollars per million.",
 								},
 								"output_per_mtok_micros": schema.Int64Attribute{
-									Computed: true,
+									Computed:            true,
+									Description:         "Output tokens, reasoning included, in micro-dollars per million.",
+									MarkdownDescription: "Output tokens, reasoning included, in micro-dollars per million.",
 								},
 							},
 							CustomType: CurrentPriceType{
@@ -83,8 +107,8 @@ func AiModelsDataSourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							Computed:            true,
-							Description:         "A model's list price in one region, per million tokens, in millionths of a dollar.",
-							MarkdownDescription: "A model's list price in one region, per million tokens, in millionths of a dollar.",
+							Description:         "A model's list price in one region as its provider publishes it: US dollars, in millionths of\na dollar per million tokens. The catalogue is never converted. A call is charged in euros: its\ntokens at these prices, converted at the rate the price list publishes and rounded up to the\nmillionth of a euro, with the management fee on the result.",
+							MarkdownDescription: "A model's list price in one region as its provider publishes it: US dollars, in millionths of\na dollar per million tokens. The catalogue is never converted. A call is charged in euros: its\ntokens at these prices, converted at the rate the price list publishes and rounded up to the\nmillionth of a euro, with the management fee on the result.",
 						},
 						"family": schema.StringAttribute{
 							Computed: true,
